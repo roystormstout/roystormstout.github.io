@@ -22,9 +22,74 @@ img.rv-print-art { height: auto; }
   height: 100%;
 }
 
+/* Knock dots out of the ink on the lit side, keeping the silhouette solid in shadow. */
+:is(#xbox, #ironman, #azure) :is(.mesh-stage > canvas, img.rv-print-art) {
+  --screen: clamp(.2rem, .32vw, .32rem);
+  mask-image:
+    radial-gradient(circle, transparent 19%, black 35%),
+    linear-gradient(125deg, transparent 18%, black 72%);
+  mask-size: var(--screen) var(--screen), 100% 100%;
+}
+
 .rv-drag { cursor: grab; touch-action: pan-y pinch-zoom; }
 .rv-drag:active { cursor: grabbing; }
-#ironman .rv-drag { cursor: crosshair; }
+.mesh-controls {
+  position: relative;
+}
+.rave #dash-hint {
+  margin-top: .6em;
+  text-align: center;
+  text-wrap: balance;
+}
+.mesh-controls button[value] {
+  position: absolute;
+  translate: -50% -50%;
+  width: max(44px, 19%);
+  aspect-ratio: 1;
+  border: 0;
+  padding: 0;
+  border-radius: 28%;
+  background: transparent;
+  touch-action: manipulation;
+}
+.mesh-controls button[value]:not([style]) { top: 50%; left: 50%; }
+.arena button[value="left"]:not([style]) { left: 18%; }
+.arena button[value="right"]:not([style]) { left: 82%; }
+.arena button[value="back"]:not([style]) { top: 25%; }
+@media (hover: hover) {
+  .arena button:hover { box-shadow: 0 0 0 2px var(--print), 0 0 0 4px var(--paper); }
+  #xbox .cart-key:hover::after {
+    content: '';
+    position: absolute;
+    inset: 19%;
+    border: 1px solid var(--paper);
+    border-radius: 50%;
+  }
+}
+.mesh-controls button[value]:focus-visible,
+.arena button:active {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--print);
+}
+#xbox .cart-key {
+  width: max(44px, 10%);
+  border-radius: 50%;
+}
+#xbox .cart-key:not([style]) { top: 71%; left: 65%; }
+
+#ironman .rv-drag {
+  position: relative;
+  cursor: crosshair;
+}
+#ironman .rv-drag::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border: .125rem solid;
+  --corners: black 1.25rem, transparent 1.25rem calc(100% - 1.25rem), black 0;
+  mask-image: linear-gradient(to right, var(--corners)), linear-gradient(var(--corners));
+  mask-composite: intersect;
+  pointer-events: none;
+}
 #ironman .mesh-stage.scanning canvas:first-child {
   clip-path: polygon(0 0, calc(var(--scan) - 9%) 0, calc(var(--scan) - 9%) 100%,
     calc(var(--scan) + 9%) 100%, calc(var(--scan) + 9%) 0, 100% 0, 100% 100%, 0 100%);
@@ -54,7 +119,55 @@ img.rv-print-art { height: auto; }
   background: transparent;
   color: var(--print);
 }
-.billing-circuit .mesh-action { display: block; width: 100%; }
+.mesh-controls .mesh-action,
+.billing-circuit .mesh-action {
+  display: block;
+  width: 100%;
+}
+.billing-circuit .mesh-action {
+  container-type: inline-size;
+}
+.bill-add {
+  position: absolute;
+  top: 28%;
+  right: 1%;
+  padding: .15em .4em;
+  border: .1em solid;
+  transform: skewX(-7deg);
+}
+.billing-circuit .mesh-action:is(:hover, :focus-visible, :active) .bill-add {
+  background: var(--print);
+  color: var(--paper);
+  border-color: var(--print);
+}
+@container (width < 15rem) {
+  .bill-add {
+    position: static;
+    display: inline-block;
+  }
+}
+.rave .bill-total {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  width: min(100%, 23em);
+  margin: .5em auto 0;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.bill-total::before {
+  content: '';
+  order: 1;
+  flex: 1;
+  border-bottom: .125rem dotted;
+}
+.bill-total strong {
+  order: 2;
+  font: 500 1.25em/1.2 var(--label);
+  padding: .2em .45em;
+  background: var(--print);
+  color: var(--paper);
+}
 .tile-click {
   position: absolute;
   inset: 0;
@@ -62,9 +175,6 @@ img.rv-print-art { height: auto; }
   pointer-events: none;
   fill: currentColor;
   opacity: 0;
-  animation: click-ink 650ms ease-out;
-}
-.rave:has(.artwork[data-playing="true"]) .tile-click {
   transform-origin: 50% 22%;
   animation: click-ink 680ms 108ms ease-out, click-snap 360ms 108ms ease-out;
 }
@@ -82,13 +192,12 @@ img.rv-print-art { height: auto; }
   font: 500 .9375rem/1.5 var(--label);
   margin-top: .65rem;
   text-align: center;
-  min-height: 3em;
   color: color-mix(in srgb, var(--print) 84%, var(--paper));
 }
-.rave:has(.artwork[data-playing="true"]) .film-caption span {
-  animation: cue-in .24s ease-out;
+
+@media (max-width: 22rem), (min-width: 48rem) and (max-width: 58rem) {
+  #paper .film-caption { min-height: 3em; }
 }
-@keyframes cue-in { from { opacity: .5; } }
 
 @media (max-width: 47.99rem) {
   .rv-print-art { width: min(88%, 20rem); }

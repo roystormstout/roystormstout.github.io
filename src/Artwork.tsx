@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, type MouseEvent, type PointerEvent } fro
 import { MotionContext, preferLowerFrameRate } from './motion';
 import type { createRave } from './rave/raveScene';
 
-export default function Artwork({ onToggle }: { onToggle: () => void }) {
+export default function Artwork() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const posterRef = useRef<HTMLImageElement>(null);
   const input = useRef({ x: 0, y: 0, turn: 0, tap: -1000, side: 0 });
@@ -149,7 +149,7 @@ export default function Artwork({ onToggle }: { onToggle: () => void }) {
   }
 
   return (
-    <div className="artwork" data-playing={playing}>
+    <div className="artwork">
       <canvas ref={canvasRef} aria-hidden="true" />
       <img ref={posterRef} src="/rave.webp" alt="" fetchPriority="high" />
       {playing && (
@@ -191,12 +191,6 @@ export default function Artwork({ onToggle }: { onToggle: () => void }) {
         </button>
       )}
       <span id="turn-hint" hidden>Tap either earcup or use the left and right arrow keys to turn the character.</span>
-      <button type="button" className="art-motion" onClick={onToggle}
-        aria-label={playing ? 'Pause animation' : 'Play animation'}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d={playing ? 'M3 2h4v12H3zM10 2h4v12h-4z' : 'M3 1l12 7-12 7z'} />
-        </svg>
-      </button>
     </div>
   );
 }

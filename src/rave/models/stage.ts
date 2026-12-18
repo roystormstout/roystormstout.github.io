@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 
 // Ambient progress is independent of the visitor's selected position and interaction.
-export type Pose = (position: number, pulse: number, entry?: number, idle?: number) => void
+export type Pose = (
+  position: number, pulse: number, entry?: number, idle?: number, start?: number,
+) => void
 
 export function settle(progress: number, delay = 0) {
   const t = Math.max(0, (progress - delay) / (1 - delay))

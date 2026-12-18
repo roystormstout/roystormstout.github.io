@@ -1,103 +1,67 @@
-import { sweep, type Pose, type Stage } from './stage'
+import { settle, sweep, type Pose, type Stage } from './stage'
 
-export function billingCircuit({ scene, group, box, plate, disc, ink, paper }: Stage): Pose {
-  const board = group(scene)
-  board.rotation.set(-.28, -.14, .1)
-  const usage = group(board, -132, 0)
-  const racks = Array.from({ length: 5 }, () => {
-    const rack = group(usage)
-    box(rack, ink, 0, 0, 0, 62, 16, 22)
-    const indicator = box(rack, paper, -8, 0, 12, 33, 4)
-    disc(rack, paper, 21, 0, 12, 3)
-    const trace = group(board)
-    const lead = box(trace, ink, -97, 0, 0, 19, 3)
-    const bend = box(trace, ink, 0, 0, 0, 1, 3)
-    const tail = box(trace, ink, 0, 0, 0, 1, 3)
-    return { rack, indicator, trace, lead, bend, tail }
+export function billingCircuit({ scene, group, box, plate, ink, paper }: Stage): Pose {
+  const printer = group(scene, 0, -30)
+  printer.rotation.set(.4, -.48, 0)
+
+  const shell = [[-100, -27], [-92, -35], [92, -35], [100, -27],
+    [100, 23], [88, 35], [-88, 35], [-100, 23]]
+  plate(printer, ink, shell, -47, 94)
+  box(printer, paper, 0, -27, 0, 202, 4, 98)
+  for (const side of [-1, 1]) box(printer, ink, side * 72, -39, 0, 28, 8, 76)
+  for (let i = 0; i < 8; i++) box(printer, paper, 102, -1, 28 - i * 8, 3, 25, 4)
+
+  const panel = group(printer, -25, 0, 49)
+  box(panel, paper, 0, 0, 0, 126, 42, 3)
+  const meters = [-11, 0, 11].map(y => {
+    box(panel, ink, -51, y, 2, 9, 5)
+    return box(panel, ink, 0, y, 2, 96, 5)
   })
+  const key = group(printer, 64, 0, 49)
+  box(key, paper, 0, 0, 0, 42, 42, 4)
+  box(key, ink, 0, 0, 5, 32, 32, 9)
+  box(key, paper, 0, 0, 10, 20, 5)
+  box(key, paper, 0, 0, 10, 5, 20)
 
-  const chip = group(board)
-  for (let i = 0; i < 4; i++) {
-    const edge = group(chip)
-    edge.rotation.z = i * Math.PI / 2
-    for (let pin = -3; pin <= 3; pin++) box(edge, ink, pin * 11, 50, 0, 5, 14, 5)
+  box(printer, paper, 0, 36, -8, 148, 3, 16)
+  box(printer, paper, 0, 36, 22, 174, 3, 2)
+  const slot = group(printer, 0, 37, -8)
+  slot.rotation.x = -.23
+  const receipt = group(slot)
+  const edge = Array.from({ length: 17 }, (_, i) => [-56 + i * 7, i % 2 ? 81 : 87])
+  plate(receipt, ink, [[-56, -4], ...edge, [56, -4]], -2, 2)
+
+  let x = -45
+  for (const width of [2, 4, 2, 6, 3, 2, 5, 2, 2, 6, 3, 4, 2, 5, 2, 3, 4]) {
+    box(receipt, paper, x + width / 2, 65, 2, width, 12)
+    x += width + 2
   }
-  box(chip, ink, 0, 0, 1, 92, 92, 19)
-  box(chip, paper, 0, 0, 12, 81, 81, 5)
-  box(chip, ink, 0, 0, 16, 68, 68, 6)
-  for (const y of [-19, 0, 19]) box(chip, paper, 0, y, 21, 30, 6)
-  box(chip, paper, -12, 10, 21, 6, 20)
-  box(chip, paper, 12, -10, 21, 6, 20)
-  box(chip, paper, 0, 0, 21, 4, 55)
-
-  const invoice = group(board, 132, 0)
-  const receipt = [[-31, 53], [31, 53], [31, -53], [21, -45], [11, -53], [0, -45], [-11, -53], [-21, -45], [-31, -53]]
-  plate(invoice, ink, receipt, 0, 6)
-  const lines = racks.map((_, i) => {
-    const line = group(invoice, 0, 37 - i * 11, 8)
-    box(line, paper, -9, 0, 0, 25, 4)
-    box(line, paper, 17, 0, 0, 9, 4)
-    return line
+  const rows = [48, 35, 52, 42].map((width, i) => {
+    const row = group(receipt, 0, 50 - i * 9, 2)
+    box(row, paper, -45 + width / 2, 0, 0, width, 4)
+    box(row, paper, 35, 0, 0, 20, 4)
+    return row
   })
-  box(invoice, paper, 0, -18, 8, 44, 2)
-  const subtotal = box(invoice, paper, 10, -31, 8, 24, 7)
+  box(receipt, paper, 0, 16, 2, 90, 2)
+  box(receipt, paper, 30, 9, 2, 30, 6)
 
-  // The pulse runs along the same copper traces that connect the three parts.
-  const outgoing = group(board)
-  for (const side of [-1, 1]) {
-    box(outgoing, ink, 62, 11 * side, 0, 16, 3)
-    box(outgoing, ink, 77, 18 * side, 0, 21, 3).rotation.z = side * Math.PI / 4
-    box(outgoing, ink, 93, 25 * side, 0, 19, 3)
-    for (const y of [-1, 1]) {
-      box(board, ink, 33 * side, 66 * y, 0, 3, 20)
-      box(board, ink, 40 * side, 83 * y, 0, 22, 3).rotation.z = side * y * Math.PI / 4
-      disc(board, ink, 48 * side, 91 * y, 0, 4)
-    }
+  const rays = group(scene, -78, 51)
+  for (const angle of [-.14, .38, .9]) {
+    const ray = group(rays)
+    ray.rotation.z = -angle
+    plate(ray, ink, [[-14, 0], [-45, 4], [-45, -4]], 0, 1)
   }
-  box(outgoing, ink, 78, 0, 0, 51, 3)
-  const packet = group(board, 0, 0, 28)
-  disc(packet, paper, 0, 0, 0, 10)
-  disc(packet, ink, 0, 0, 2, 7)
-  disc(packet, paper, 0, 0, 4, 3)
+
   return (units, progress, entry = 1, idle = 0) => {
-    const incoming = Math.min(1, entry * 2)
-    const exit = Math.max(0, entry * 2 - 1)
-    outgoing.visible = exit > 0
-    outgoing.scale.x = exit
-    outgoing.position.x = 54 * (1 - exit)
-    const capacity = Math.ceil(units / racks.length)
-    const count = Math.min(units, racks.length)
-    racks.forEach(({ rack, indicator, trace, lead, bend, tail }, i) => {
-      rack.visible = lines[i].visible = i < count
-      trace.visible = rack.visible && incoming > 0
-      trace.scale.x = incoming
-      trace.position.x = -101 * (1 - incoming)
-      if (!rack.visible) return
-      const row = i - (count - 1) / 2
-      const y = row * 23
-      const pin = Math.sign(row) * Math.ceil(Math.abs(row)) * 11
-      const rise = pin - y
-      const elbow = -88 + Math.abs(rise)
-      rack.position.y = lead.position.y = y
-      bend.position.set((-88 + elbow) / 2, (y + pin) / 2, 0)
-      bend.rotation.z = Math.sign(rise) * Math.PI / 4
-      bend.scale.x = Math.SQRT2 * Math.abs(rise) + 2
-      tail.position.set((elbow - 54) / 2, pin, 0)
-      tail.scale.x = -54 - elbow + 2
-      const load = Math.ceil((units - i) / racks.length)
-      const activity = sweep(idle, count - 1 - i, count)
-      indicator.scale.x = 33 * load / capacity * (1 - .65 * activity)
-      indicator.position.x = -24 + indicator.scale.x / 2
+    const press = Math.sin(Math.PI * Math.min(1, progress * 4))
+    key.position.z = 49 - 5 * press
+    meters.forEach((meter, i) => {
+      meter.scale.x = 92 * (1 - .62 * sweep(idle, i, meters.length))
+      meter.position.x = -37 + meter.scale.x / 2
     })
-    subtotal.scale.x = 12 + 32 * units / (units + 4)
-    subtotal.position.x = 22 - subtotal.scale.x / 2
-    const x = (progress - .5) * 214
-    packet.position.x = x
-    packet.position.y = count % 2 === 0 && x < 0 ? 11 : 0
-    packet.visible = progress > 0 && progress < 1 && Math.abs(x) > 44
-    const lift = (center: number) => Math.max(0, 1 - Math.abs(progress - center) * 5)
-    usage.position.z = 20 * lift(.2)
-    chip.rotation.y = -.36 * lift(.5) - .22 * Math.sin(entry * Math.PI)
-    invoice.position.y = 13 * lift(.8)
+    rows.forEach((row, i) => { row.visible = i < units })
+    const feed = Math.sin(Math.PI * progress) ** 2
+    receipt.position.y = -60 * settle(entry) - 32 * feed
+    rays.scale.setScalar(1 - settle(entry, .55) + .25 * feed)
   }
 }

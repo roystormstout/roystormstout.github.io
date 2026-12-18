@@ -2,7 +2,7 @@ import '@fontsource/anton/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/space-grotesk/latin-500.css'
 import '@fontsource/space-grotesk/latin-700.css'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import Artwork from './Artwork'
 import ProjectPrint from './rave/ProjectPrint'
 import { projects, profile } from './projects'
@@ -33,20 +33,28 @@ function Emblem() {
   )
 }
 
-function Masthead() {
+function Masthead({ onToggle }: { onToggle: () => void }) {
+  const playing = useContext(MotionContext)
+  const action = playing ? 'Pause all animations' : 'Play all animations'
   return (
     <header className="rv-header rv-label">
-      <span>{profile.name} / Portfolio</span>
+      <span>{profile.name}<span className="rv-edition"> / Portfolio</span></span>
       <Emblem />
       <nav aria-label="Portfolio">
         <a href="#lineup">Projects <Arrow direction="down" /></a>
         <a href={profile.github}>GitHub <Arrow /></a>
+        <button type="button" className="rv-motion" onClick={onToggle} title={action} aria-label={action}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={playing ? 'M3 2h4v12H3zM10 2h4v12h-4z' : 'M3 1l12 7-12 7z'} />
+          </svg>
+          Animations
+        </button>
       </nav>
     </header>
   )
 }
 
-function Cover({ onToggle }: { onToggle: () => void }) {
+function Cover() {
   return (
     <section className="rv-cover" aria-labelledby="rv-name">
       <div className="rv-intro">
@@ -62,7 +70,7 @@ function Cover({ onToggle }: { onToggle: () => void }) {
         </h1>
       </div>
       <div className="rv-print">
-        <Artwork onToggle={onToggle} />
+        <Artwork />
         <div className="rv-barcode rv-label" aria-hidden="true">ROYSTORMSTOUT</div>
         <svg className="rv-beat" viewBox="0 0 92 106" fill="none" stroke="currentColor" aria-hidden="true">
           <path d="M78 36 52 6M63 57 16 38M59 82 0 88" strokeWidth="10" />
@@ -76,15 +84,18 @@ function Project({ project, number, visibleIndex }: { project: (typeof projects)
   const { title, id, category, year, subtitle, description, bullets, link, linkLabel } = project
   const inverted = visibleIndex % 2 === 1
   return (
-    <article className="rv-project" id={id} hidden={visibleIndex < 0} data-inverted={inverted} aria-labelledby={`rv-${id}`}>
+    <article className="rv-project" id={id} hidden={visibleIndex < 0} data-category={category}
+      data-inverted={inverted} aria-labelledby={`rv-${id}`}>
       <div className="rv-meta rv-label">
         <span><b>{String(number).padStart(2, '0')}</b> {category}</span>
         <span>{year}</span>
       </div>
-      <ProjectPrint id={id} inverted={inverted} />
-      <div className="rv-notes">
+      <hgroup>
         <h3 id={`rv-${id}`}>{title}</h3>
         <p className="rv-subtitle">{subtitle}</p>
+      </hgroup>
+      <ProjectPrint id={id} inverted={inverted} />
+      <div className="rv-notes">
         <p>{description}</p>
         <div className="rv-actions rv-label">
           {link && <a href={link}>{linkLabel ?? 'View project'} <Arrow /></a>}
@@ -123,9 +134,11 @@ function Lineup() {
         ))}
         <span role="status">{visible.length} {visible.length === 1 ? 'project' : 'projects'}</span>
       </div>
-      {projects.map((project, index) => (
-        <Project key={project.id} project={project} number={index + 1} visibleIndex={visible.indexOf(project)} />
-      ))}
+      <div className="rv-bill">
+        {projects.map((project, index) => (
+          <Project key={project.id} project={project} number={index + 1} visibleIndex={visible.indexOf(project)} />
+        ))}
+      </div>
     </section>
   )
 }
@@ -133,15 +146,15 @@ function Lineup() {
 export default function App() {
   const { playing, setPlaying } = useMotionPreference()
   return (
-    <div className="rave" id="rave-top">
+    <div className="rave" id="rave-top" data-playing={playing}>
       <a className="rv-skip rv-label" href="#lineup">Skip to projects</a>
-      <Masthead />
-      <main>
-        <MotionContext.Provider value={playing}>
-          <Cover onToggle={() => setPlaying(!playing)} />
+      <MotionContext.Provider value={playing}>
+        <Masthead onToggle={() => setPlaying(value => !value)} />
+        <main>
+          <Cover />
           <Lineup />
-        </MotionContext.Provider>
-      </main>
+        </main>
+      </MotionContext.Provider>
       <footer className="rv-footer rv-label">
         <span><Emblem />{profile.name}</span>
         <a href={profile.github}>GitHub <Arrow /></a>

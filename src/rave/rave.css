@@ -9,6 +9,10 @@
   --gutter: clamp(1rem, 4.5vw, 6rem);
   --header-height: clamp(4rem, 5.3vw, 6rem);
   --band-height: clamp(4rem, 6vw, 7rem);
+  --project-label: clamp(.8125rem, 1.04vw, 1.1rem);
+  --project-space: clamp(1.25rem, 2.3vw, 3rem);
+  --project-title: clamp(2.4rem, 10vw, 4.5rem);
+  --feature-title: clamp(3.5rem, 17vw, 7rem);
   position: relative;
   isolation: isolate;
   color: var(--ink);
@@ -17,15 +21,19 @@
   overflow-wrap: anywhere;
 }
 
-.rave::after {
+.rave::after,
+.rave .rv-cover::after {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='176'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='5' intercept='-2'/%3E%3CfeFuncG type='linear' slope='5' intercept='-2'/%3E%3CfeFuncB type='linear' slope='5' intercept='-2'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cpath filter='url(%23g)' d='M0 0h176v176H0z'/%3E%3C/svg%3E");
-  opacity: .085;
+  opacity: .035;
 }
+
+.rave .rv-cover { position: relative; }
+.rave .rv-cover::after { position: absolute; opacity: .05; }
 
 .rave :is(h1, h2, h3, p) {
   margin: 0;
@@ -219,21 +227,25 @@
   .rave .art-handle:hover:not(:active) span { visibility: visible; }
 }
 
-.rave .rv-print .art-motion {
-  color: var(--ink);
-  background-color: var(--acid);
+.rave .rv-motion {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 2.75rem;
+  padding-inline: .85em;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  background: transparent;
   border: .125rem solid;
-  border-radius: 50%;
-  right: var(--gutter);
-  bottom: clamp(1rem, 2vw, 2.5rem);
 }
 
-.rave .rv-print .art-motion:hover {
+.rave .rv-motion:hover {
   color: var(--acid);
   background-color: var(--ink);
+  border-color: var(--ink);
 }
 
-.rave .rv-print .art-motion:focus-visible {
+.rave .rv-motion:focus-visible {
   outline-color: var(--ink);
 }
 
@@ -302,6 +314,7 @@
   flex-wrap: wrap;
   gap: .4rem;
   padding: 1.2rem var(--gutter) 0;
+  font-size: var(--project-label);
 }
 
 .rave .rv-filters button {
@@ -329,14 +342,23 @@
 .rave .rv-filters button:focus-visible { outline-color: var(--ink); }
 .rave .rv-filters span { margin-left: auto; }
 
-.rave .rv-project {
+.rave .rv-bill {
   display: grid;
-  gap: clamp(1.6rem, 3vw, 4rem);
-  grid-template-areas: 'meta' 'print' 'notes';
-  padding: clamp(2rem, 4vw, 5rem) var(--gutter) clamp(3rem, 6vw, 8rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rave .rv-project {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'meta' 'title' 'print' 'notes';
+  padding: clamp(1.75rem, 3vw, 4rem) var(--gutter) clamp(2.25rem, 4vw, 5rem);
   color: var(--print);
   background: var(--paper);
 }
+
+.rave .rv-project .rv-label { font-size: var(--project-label); }
+.rave .rv-project .rv-print-art { margin-top: var(--project-space); }
 
 .rave .rv-project[hidden] { display: none; }
 
@@ -354,7 +376,7 @@
   flex-wrap: wrap;
   gap: 1em;
   padding-bottom: .85em;
-  margin-bottom: .125rem;
+  margin-bottom: var(--project-space);
 }
 
 .rave .rv-meta::after {
@@ -405,19 +427,39 @@
   transform: skewX(-8deg);
 }
 
+.rave .rv-project hgroup,
 .rave .rv-notes {
-  grid-area: notes;
   align-self: start;
   min-width: 0;
   font-size: clamp(1rem, 1.3vw, 1.55rem);
 }
 
+.rave .rv-project hgroup {
+  grid-area: title;
+  margin: 0;
+}
+
+.rave .rv-notes {
+  grid-area: notes;
+  margin-top: var(--project-space);
+}
+
 .rave h3 {
-  font: 400 clamp(2.75rem, 11vw, 6rem)/1.06 var(--headline);
+  font: 400 var(--project-title)/1.06 var(--headline);
   letter-spacing: -.025em;
   text-transform: uppercase;
   text-wrap: balance;
 }
+
+.rave :is(#xbox, #ironman) h3 {
+  font-size: calc(var(--feature-title) * .85);
+  transform: skewX(-7deg);
+  padding-inline-start: .06em;
+}
+
+.rave #xbox h3 { font-size: var(--feature-title); }
+.rave #xbox .rv-print-art { width: min(100%, 42rem); }
+.rave #ironman .rv-print-art { width: min(100%, 36rem); }
 
 .rave .rv-notes p {
   max-width: 56ch;
@@ -429,11 +471,12 @@
   font-weight: 700;
   letter-spacing: -.035em;
   line-height: 1.18;
-  margin-block: 1em .7em;
+  margin-block-start: .75em;
+  text-wrap: balance;
 }
 
 .rave .rv-actions {
-  margin-top: 1.65em;
+  margin-top: 1.4em;
   display: flow-root;
 }
 
@@ -514,16 +557,39 @@
 
   .rave .rv-role { letter-spacing: 0; }
   .rave .rv-barcode { display: none; }
+  .rave .rv-filters {
+    gap: .25rem;
+    letter-spacing: 0;
+  }
+  .rave .rv-filters button { padding-inline: .38rem; }
+  .rave .rv-actions a { margin-inline-end: .5em; }
+  .rave .rv-actions :is(a, summary) { padding-inline: .7em; }
+}
+
+@media (max-width: 24rem) {
+  .rave .rv-header .rv-out { display: none; }
+}
+
+@media (max-width: 33rem) {
+  .rave .rv-edition { display: none; }
+  .rave .rv-header nav { gap: .75em; }
+  .rave .rv-motion { padding-inline: .45em; }
 }
 
 @media (min-width: 35rem) {
-  .rave .rv-header .rv-emblem,
-  .rave .rv-footer .rv-emblem {
-    display: block;
-  }
+  .rave .rv-footer .rv-emblem { display: block; }
+}
+
+@media (min-width: 52rem) {
+  .rave .rv-header .rv-emblem { display: block; }
 }
 
 @media (min-width: 48rem) {
+  .rave {
+    --project-title: clamp(3rem, 5.4vw, 7rem);
+    --feature-title: clamp(4rem, 9.5vw, 12rem);
+  }
+
   .rave .rv-cover {
     display: grid;
     grid-template-columns: 41% 59%;
@@ -556,17 +622,50 @@
   .rave .rv-beat { left: 7%; }
 
   .rave .rv-project {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-areas: 'meta meta' 'print notes';
-    column-gap: 6vw;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas: 'meta meta' '. print' 'title print' 'notes print' '. print';
+    grid-template-rows: auto 1fr auto auto 1fr;
+    column-gap: 5vw;
   }
 
   .rave .rv-project[data-inverted="true"] {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-areas: 'meta meta' 'notes print';
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: 'meta meta' 'print .' 'print title' 'print notes' 'print .';
   }
 
-  .rave h3 { font-size: clamp(3.25rem, 6.9vw, 10.5rem); }
+  .rave .rv-project .rv-print-art {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .rave .rv-notes { margin-top: .8em; }
+
+  .rave #xbox,
+  .rave #ironman {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2vw;
+  }
+
+  .rave #xbox .rv-print-art {
+    width: min(106%, 47rem);
+    justify-self: start;
+  }
+}
+
+@media (min-width: 64rem) {
+  .rave .rv-project[data-category="Play"] {
+    grid-column: span 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'meta' 'title' 'print' 'notes';
+  }
+
+  .rave .rv-project[data-category="Play"] .rv-print-art {
+    width: min(80%, 30rem);
+    margin-block: var(--project-space);
+  }
+
+  .rave .rv-project[data-category="Play"] .rv-notes { margin-top: 0; }
 }
 
 @media (forced-colors: active) {

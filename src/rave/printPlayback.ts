@@ -5,7 +5,7 @@ import type { mountPrint } from './printRenderer'
 type Print = ReturnType<typeof mountPrint>
 
 const durations: Partial<Record<Project['id'], number>> = {
-  azure: 950, killstreak: 720, mahjong: 480, happyEnding: 420,
+  xbox: 420, azure: 950, killstreak: 980, mahjong: 480, happyEnding: 420,
 }
 
 const entryStart = .35
@@ -17,13 +17,14 @@ export function createPrintPlayback(
   host: HTMLElement, id: Project['id'], inverted: boolean, initial: number, onUnavailable: () => void,
 ) {
   let model: Print | undefined
+  let cart: readonly number[] | undefined
   let visible = false
   let playing = false
   let disposed = false
   let current = initial
   let target = initial
   let request = 0
-  let transition: { start: number; began: number } | undefined
+  let transition: { start: number; began: number; duration: number } | undefined
   let entryBegan: number | undefined
   let ratio = 0
   let entered = false
@@ -37,7 +38,6 @@ export function createPrintPlayback(
   let angle = 0
   const assembles = id !== 'paper' && id !== 'happyEnding'
   const idleInterval = preferLowerFrameRate() ? 82 : 48
-  const duration = durations[id] ?? 560
 
   function schedule() {
     if (visible && model && !request) request = requestAnimationFrame(tick)
@@ -135,23 +135,18 @@ export function createPrintPlayback(
   }
 
   function draw(print: Print, now: number) {
-    if (!transition || now >= transition.began + duration) {
+    if (!transition || now >= transition.began + transition.duration) {
       current = target
       transition = undefined
       dirty = false
       print.draw(current, 0, 1, phase)
       return
     }
-    const { start, began } = transition
+    const { start, began, duration } = transition
     const t = Math.max(0, (now - began) / duration)
-    if (id === 'azure') {
+    if (id === 'xbox' || id === 'azure' || id === 'killstreak') {
       current = target
-      print.draw(target, t, 1, phase)
-    } else if (id === 'killstreak') {
-      const player = 1 - Math.max(0, 1 - t / .67) ** 3
-      const server = 1 - (1 - Math.max(0, (t - .33) / .67)) ** 3
-      current = start + (target - start) * player
-      print.draw(current, (target - start) * (player - server), 1, phase)
+      print.draw(target, t, 1, phase, start)
     } else {
       const snap = id === 'mahjong' && target === 1
       const eased = snap ? 1 - (1 - t) ** 3 * Math.cos(t * 7) : t * t * (3 - 2 * t)
@@ -224,6 +219,7 @@ export function createPrintPlayback(
         const renderer = await import('./printRenderer')
         if (!visible || disposed || model) return
         model = renderer.mountPrint(host, id, inverted)
+        if (cart) model.setCart(cart)
         current = target
         transition = undefined
         decorativePose = false
@@ -247,6 +243,15 @@ export function createPrintPlayback(
   return {
     get position() { return transition ? current : target },
     get assembling() { return assembles && playing && !entered },
+    setCart(items: readonly number[]) {
+      cart = items
+      if (!model) return
+      model.setCart(items)
+      takeControl()
+      transition = playing && visible ? { start: target, began: performance.now(), duration: 230 } : undefined
+      dirty = true
+      schedule()
+    },
     interrupt() {
       takeControl()
       if (dirty || decorativePose || canIdle()) schedule()
@@ -256,7 +261,9 @@ export function createPrintPlayback(
       const unchanged = value === target
       target = value
       if (!dirty && !decorativePose && !animate && !transition && unchanged && id !== 'ironman') return
-      transition = animate && visible && playing && model ? { start: current, began: performance.now() } : undefined
+      transition = animate && visible && playing && model
+        ? { start: current, began: performance.now(), duration: durations[id] ?? 560 }
+        : undefined
       dirty = true
       schedule()
     },

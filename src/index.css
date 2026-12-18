@@ -18,19 +18,10 @@ button, a { color: inherit; font: inherit; cursor: pointer; }
   object-position: center bottom;
 }
 .artwork > canvas:not(.live), .artwork > canvas.live + img { visibility: hidden; }
-.artwork[data-playing="true"] > canvas:not(.live) + img {
+.rave[data-playing="true"] .artwork > canvas:not(.live) + img {
   animation: drift 10s ease-in-out infinite alternate;
 }
 @keyframes drift {
   from { transform: translateX(-1%); }
   to { transform: translateX(1%); }
-}
-.artwork .art-motion {
-  pointer-events: auto;
-  position: absolute;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
 }

@@ -107,6 +107,33 @@ function render(model: Model, output: CanvasRenderingContext2D) {
   output.drawImage(gpu.domElement, 0, 0)
 }
 
+function meshButtons(host: HTMLElement, model: Model) {
+  const buttons = host.closest('.mesh-controls')?.querySelectorAll<HTMLButtonElement>('button[value]')
+  if (!buttons?.length) return
+  const keys = Array.from(buttons, button => {
+    const anchor = model.scene.getObjectByName(button.value)
+    if (!anchor) throw new Error(`Missing artwork target: ${button.value}`)
+    return { button, anchor }
+  })
+  const center = new Vector3()
+  let lastPosition: number | undefined
+  let lastEntry: number | undefined
+  let lastPulse: number | undefined
+
+  return (position: number, entry: number, pulse: number) => {
+    // Idle motion doesn't change target positions.
+    if (position === lastPosition && entry === lastEntry && pulse === lastPulse) return
+    for (const { button, anchor } of keys) {
+      center.setFromMatrixPosition(anchor.matrixWorld).project(model.camera)
+      button.style.left = `${(1 + center.x) * 50}%`
+      button.style.top = `${(1 - center.y) * 50}%`
+    }
+    lastPosition = position
+    lastEntry = entry
+    lastPulse = pulse
+  }
+}
+
 export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boolean) {
   function pixelWidth() {
     return Math.max(1, Math.min(maxWidth, Math.round(host.clientWidth * window.devicePixelRatio)))
@@ -115,6 +142,8 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
   let height = Math.round(width * 230 / 360)
   const output = layer(host, width, height)
   const model = createPrint(id, inverted)
+  const cartBadges = id === 'xbox' ? model.scene.getObjectsByProperty('name', 'cart-badge') : []
+  const positionButtons = meshButtons(host, model)
   let cutaway: CanvasRenderingContext2D | undefined
   let wheelAngle = 0
   let scanning = false
@@ -135,7 +164,7 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
     scanning = false
     host.classList.remove('scanning')
   }
-  function draw(position: number, pulse = 0, entry = 1, idle = 0) {
+  function draw(position: number, pulse = 0, entry = 1, idle = 0, start = position) {
     if (id === 'ironman') {
       if (!scanning) {
         drawCutaway()
@@ -147,8 +176,9 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
       host.style.setProperty('--scan', `${22 + position * 56}%`)
       return
     }
-    model.pose(position, pulse, entry, idle)
+    model.pose(position, pulse, entry, idle, start)
     render(model, output)
+    positionButtons?.(position, entry, pulse)
   }
 
   function resize() {
@@ -170,6 +200,9 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
   window.addEventListener('resize', resize)
   return {
     roll, endScan, draw,
+    setCart(cart: readonly number[]) {
+      for (const [index, cover] of cartBadges.entries()) cover.visible = cart.includes(index)
+    },
     dispose() {
       observer.disconnect()
       window.removeEventListener('resize', resize)

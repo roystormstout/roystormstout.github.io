@@ -10,6 +10,25 @@ async function show(page: Page, id: string) {
   return project
 }
 
+test('the header controls hero and project motion together', async ({ page }) => {
+  await page.goto('/')
+  const header = page.getByRole('banner')
+  const play = header.getByRole('button', { name: 'Play all animations' })
+  const hero = page.getByRole('button', { name: 'Tap to nod / Drag to turn' })
+  await expect(play).toBeVisible()
+  await expect(hero).toHaveCount(0)
+  await play.press('Enter')
+  await expect(hero).toBeVisible()
+  const paper = await show(page, 'paper')
+  await expect(paper.locator('.mesh-stage')).toHaveAttribute('data-entered', '')
+  await header.getByRole('button', { name: 'Pause all animations' }).click()
+  await expect(hero).toHaveCount(0)
+  await show(page, 'paper')
+  await expect(paper.locator('.mesh-stage')).not.toHaveAttribute('data-entered', '')
+  await paper.getByRole('slider').press('End')
+  await expect(paper.locator('.film-caption')).toContainText('hills')
+})
+
 test('filtering retains open roles, billing units and the train position', async ({ page }) => {
   await page.goto('/')
   const bill = await show(page, 'azure')
@@ -66,20 +85,84 @@ test.describe('phone rendering', () => {
     hasTouch: true,
   })
 
-  test('swiping over fully visible artwork continues assembly instead of dragging the control', async ({ page }) => {
+  test('one controller button cycles the covers and wraps to the first', async ({ page }) => {
+    await page.goto('/')
+    const pad = await show(page, 'xbox')
+    const button = pad.getByRole('button', { name: 'Show next game cover' })
+    const frame = () => pad.locator('canvas').evaluate(canvas => canvas.toDataURL())
+    const first = await frame()
+    await button.tap()
+    await expect(button).toHaveAccessibleDescription('Ringed planet')
+    await expect.poll(async () => (await frame()) !== first).toBe(true)
+    const second = await frame()
+    await button.press('Enter')
+    await expect(button).toHaveAccessibleDescription('Mountain peaks')
+    await expect.poll(async () => ![first, second].includes(await frame())).toBe(true)
+    await button.tap()
+    await expect.poll(async () => (await frame()) === first).toBe(true)
+  })
+
+  test('the cart toggles only the highlighted game and remembers it while browsing', async ({ page }) => {
+    await page.goto('/')
+    const pad = await show(page, 'xbox')
+    const next = pad.getByRole('button', { name: 'Show next game cover' })
+    const cart = pad.getByRole('button', { name: 'A: Sunset highway in cart' })
+    const image = () => pad.locator('canvas').evaluate(canvas => {
+      const ctx = canvas.getContext('2d')
+      const half = canvas.height / 2
+      return {
+        shelf: ctx.getImageData(0, 0, canvas.width, half).data.join(),
+        pad: ctx.getImageData(0, half, canvas.width, half).data.join(),
+      }
+    })
+    const before = await image()
+    await cart.tap()
+    await expect(cart).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => (await image()).shelf !== before.shelf).toBe(true)
+    expect((await image()).pad === before.pad).toBe(true)
+    await next.tap()
+    await expect(pad.getByRole('button', { name: 'A: Ringed planet in cart' })).toHaveAttribute('aria-pressed', 'false')
+    await next.tap()
+    await next.tap()
+    await expect(cart).toHaveAttribute('aria-pressed', 'true')
+    await cart.press('Space')
+    await expect(cart).toHaveAttribute('aria-pressed', 'false')
+    await expect.poll(async () => (await image()).shelf === before.shelf).toBe(true)
+    await expect(next).toHaveAccessibleDescription('Sunset highway')
+  })
+
+  test('each arena rival moves the player and preserves the selected target on return', async ({ page }) => {
+    await page.goto('/')
+    const arena = await show(page, 'killstreak')
+    const frame = () => arena.locator('canvas').evaluate(canvas => canvas.toDataURL())
+    let previous = await frame()
+    for (const side of ['left', 'back', 'right']) {
+      const target = arena.getByRole('button', { name: `Dash at the ${side} rival` })
+      if (side === 'back') await target.press('Enter')
+      else await target.tap()
+      await expect(target).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(async () => (await frame()) !== previous).toBe(true)
+      previous = await frame()
+    }
+    await show(page, 'xbox')
+    await show(page, 'killstreak')
+    await expect.poll(async () => (await frame()) === previous).toBe(true)
+  })
+
+  test('swiping over the controller continues assembly without changing the cover', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
-    const slider = page.locator('#xbox [role="slider"]')
-    const start = await slider.evaluate(async el => {
+    const button = page.getByRole('button', { name: 'Show next game cover' })
+    const start = await button.evaluate(async el => {
       await el.ownerDocument.fonts.ready
       const root = el.ownerDocument.documentElement
       root.scrollBy({ top: el.getBoundingClientRect().bottom - root.clientHeight + 24, behavior: 'instant' })
       return root.scrollTop
     })
-    const canvas = slider.locator('canvas')
-    // Isolate the face buttons from the moving halo and left thumbstick.
+    const canvas = button.locator('canvas')
+    // Sample the top edge of the cover, not the moving car.
     const pose = () => canvas.evaluate(el => {
-      const region = el.getContext('2d').getImageData(el.width * .61, el.height * .27, el.width * .1, el.height * .23)
+      const region = el.getContext('2d').getImageData(el.width * .4, 0, el.width * .2, el.height * .13)
       return region.data.join()
     })
     await expect(canvas).toBeVisible()
@@ -87,12 +170,12 @@ test.describe('phone rendering', () => {
     const touch = await page.context().newCDPSession(page)
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 680 }] })
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 565 }] })
-    await expect.poll(() => slider.evaluate(el => el.ownerDocument.documentElement.scrollTop)).toBeGreaterThan(start)
+    await expect.poll(() => button.evaluate(el => el.ownerDocument.documentElement.scrollTop)).toBeGreaterThan(start)
     await expect.poll(async () => (await pose()) !== initial).toBe(true)
     // End the pan without a momentum fling before returning to the same scroll position.
     await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
-    await expect(slider).toHaveAttribute('aria-valuenow', '48')
-    await slider.evaluate((el, top) => el.ownerDocument.documentElement.scrollTo({ top, behavior: 'instant' }), start)
+    await expect(button).toHaveAccessibleDescription('Sunset highway')
+    await button.evaluate((el, top) => el.ownerDocument.documentElement.scrollTo({ top, behavior: 'instant' }), start)
     await expect.poll(async () => (await pose()) === initial).toBe(true)
   })
 
