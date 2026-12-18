@@ -1,0 +1,95 @@
+.rv-print-art {
+  grid-area: print;
+  place-self: start center;
+  width: min(94%, 26rem);
+  aspect-ratio: 360 / 230;
+  user-select: none;
+}
+img.rv-print-art { height: auto; }
+
+.mesh-stage {
+  display: block;
+  position: relative;
+  aspect-ratio: 360 / 230;
+  width: 100%;
+  pointer-events: none;
+}
+
+.mesh-stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rv-drag { cursor: grab; touch-action: pan-y pinch-zoom; }
+.rv-drag:active { cursor: grabbing; }
+#ironman .rv-drag { cursor: crosshair; }
+#ironman .mesh-stage.scanning canvas:first-child {
+  clip-path: polygon(0 0, calc(var(--scan) - 9%) 0, calc(var(--scan) - 9%) 100%,
+    calc(var(--scan) + 9%) 100%, calc(var(--scan) + 9%) 0, 100% 0, 100% 100%, 0 100%);
+}
+#ironman .mesh-stage canvas + canvas {
+  visibility: hidden;
+  clip-path: inset(0 calc(91% - var(--scan)) 0 calc(var(--scan) - 9%));
+}
+#ironman .mesh-stage.scanning canvas + canvas { visibility: visible; }
+#ironman .mesh-stage.scanning::after {
+  content: '';
+  position: absolute;
+  inset-block: 12%;
+  left: calc(var(--scan) - 9%);
+  width: 18%;
+  background:
+    linear-gradient(currentColor 0 0) top / 35% 3px no-repeat,
+    linear-gradient(currentColor 0 0) bottom / 35% 3px no-repeat,
+    repeating-linear-gradient(transparent 0 3px, currentColor 3px 4px);
+  opacity: .4;
+  mask-image: linear-gradient(transparent, black 25% 75%, transparent);
+}
+.tile-run, .mesh-action {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--print);
+}
+.billing-circuit .mesh-action { display: block; width: 100%; }
+.tile-click {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+  fill: currentColor;
+  opacity: 0;
+  animation: click-ink 650ms ease-out;
+}
+.rave:has(.artwork[data-playing="true"]) .tile-click {
+  transform-origin: 50% 22%;
+  animation: click-ink 680ms 108ms ease-out, click-snap 360ms 108ms ease-out;
+}
+@keyframes click-ink {
+  0%, 65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes click-snap {
+  from { transform: scale(.65); }
+  42% { transform: scale(1.09); }
+  to { transform: scale(1); }
+}
+
+.rave .film-caption {
+  font: 500 .9375rem/1.5 var(--label);
+  margin-top: .65rem;
+  text-align: center;
+  min-height: 3em;
+  color: color-mix(in srgb, var(--print) 84%, var(--paper));
+}
+.rave:has(.artwork[data-playing="true"]) .film-caption span {
+  animation: cue-in .24s ease-out;
+}
+@keyframes cue-in { from { opacity: .5; } }
+
+@media (max-width: 47.99rem) {
+  .rv-print-art { width: min(88%, 20rem); }
+}

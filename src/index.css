@@ -1,148 +1,36 @@
-@import "tailwindcss";
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, a { color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 
-:root {
-  /* === Color Tokens === */
-  
-  /* Backgrounds */
-  --bg-primary: #0B0F14;
-  --bg-secondary: #121823;
-
-  /* Text */
-  --text-primary: #EDEFF3;
-  --text-secondary: #A8B0C2;
-  --text-tertiary: #6F7890;
-  
-  /* Accent & Brand */
-  --accent-amber: #FFD278;
-  --accent-cyan: #5EE1FF;
-  --accent-magenta: #D96CFF;
-  --border-subtle: #263044;
-  
-  /* Legacy/Base */
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: dark;
-  color: var(--text-primary);
-  background-color: var(--bg-primary);
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-  font-weight: 500;
-  color: var(--accent-cyan);
-  text-decoration: inherit;
-  font-size: 1rem;
-}
-a:hover {
-  color: var(--accent-magenta);
-}
-
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  width: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: var(--accent-cyan);
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-/* === Bio → Pinboard call-to-action === */
-.bio-cta {
+.artwork {
   position: absolute;
-  bottom: clamp(2.6rem, 5vh, 3.6rem);
-  left: 50%;
-  z-index: 20;
-  transform: translateX(-50%);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(0.85rem, 2vh, 1.3rem);
-  padding: 0.6rem 0.9rem;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: var(--text-tertiary);
-  font-family: "Inclusive Sans", sans-serif;
-  font-size: clamp(0.9rem, 0.55rem + 0.7vw, 1.2rem);
-  font-weight: 500;
-  letter-spacing: 0.36em;
-  text-indent: 0.36em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 480ms ease;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
 }
-
-.bio-cta-line {
-  width: 1px;
-  height: clamp(1.9rem, 4.5vh, 3rem);
-  background: linear-gradient(to bottom, currentColor, transparent);
-  opacity: 0.5;
-  transition: height 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease;
+.artwork > :is(canvas,img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
 }
-
-.bio-cta:hover,
-.bio-cta:focus-visible {
-  color: var(--text-primary);
+.artwork > canvas:not(.live), .artwork > canvas.live + img { visibility: hidden; }
+.artwork[data-playing="true"] > canvas:not(.live) + img {
+  animation: drift 10s ease-in-out infinite alternate;
 }
-
-.bio-cta:hover .bio-cta-line,
-.bio-cta:focus-visible .bio-cta-line {
-  height: clamp(2.7rem, 6vh, 4rem);
-  opacity: 0.82;
+@keyframes drift {
+  from { transform: translateX(-1%); }
+  to { transform: translateX(1%); }
 }
-
-.bio-cta:focus,
-.bio-cta:focus-visible {
-  outline: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 1ms !important;
-  }
-}
-
-/* Bio: keep a warm amber glow on the title for touch devices (no cursor) */
-@media (max-width: 768px) {
-  #bio h1 {
-    text-shadow:
-      0 0 2px rgba(255, 210, 120, 0.85),
-      0 0 10px rgba(255, 160, 60, 0.45),
-      0 0 26px rgba(255, 120, 30, 0.22);
-  }
+.artwork .art-motion {
+  pointer-events: auto;
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
 }

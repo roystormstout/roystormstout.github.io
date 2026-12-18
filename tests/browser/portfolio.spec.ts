@@ -1,0 +1,103 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Use the same software rasterizer on developer machines and CI.
+test.use({ launchOptions: { args: ['--disable-webgl'] } })
+
+async function show(page: Page, id: string) {
+  const project = page.locator(`#${id}`)
+  await project.scrollIntoViewIfNeeded()
+  await expect(project.locator('canvas').first()).toBeVisible()
+  return project
+}
+
+test('filtering retains open roles, billing units and the train position', async ({ page }) => {
+  await page.goto('/')
+  const bill = await show(page, 'azure')
+  await bill.getByRole('button', { name: 'Add one unit of usage' }).click()
+  const paper = await show(page, 'paper')
+  await paper.getByRole('slider').press('End')
+  await paper.locator('summary').press('Enter')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(paper).toBeHidden()
+  await page.getByRole('button', { name: 'Research', exact: true }).click()
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await show(page, 'paper')
+  await expect(paper.locator('details')).toHaveJSProperty('open', true)
+  await expect(paper.getByRole('slider')).toHaveAttribute('aria-valuenow', '100')
+  await expect(paper.locator('.film-caption')).toContainText('hills')
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(bill.getByRole('status')).toContainText('$1.00')
+})
+
+test('a partial drag closes on click and opens again on Enter', async ({ page }) => {
+  await page.goto('/')
+  const project = await show(page, 'happyEnding')
+  const door = project.getByRole('slider')
+  await door.dragTo(door, { sourcePosition: { x: 60, y: 90 }, targetPosition: { x: 150, y: 90 } })
+  const partial = Number(await door.getAttribute('aria-valuenow'))
+  expect(partial).toBeGreaterThan(10)
+  expect(partial).toBeLessThan(100)
+  await door.click()
+  await expect(door).toHaveAttribute('aria-valuetext', 'Closed')
+  await door.press('Enter')
+  await expect(door).toHaveAttribute('aria-valuetext', 'Open')
+})
+
+test('missing renderer falls back to artwork, not empty controls', async ({ page }) => {
+  await page.route('**/assets/printRenderer-*.js', route => route.abort())
+  await page.goto('/')
+  for (const project of await page.getByRole('article').all()) {
+    await project.scrollIntoViewIfNeeded()
+    const poster = project.locator('img.rv-print-art')
+    await expect(poster).toBeVisible()
+    await expect(poster).toHaveJSProperty('naturalWidth', 720)
+    await expect(project.locator('[role="slider"],.mesh-action,.tile-run')).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('#killstreak img')).toHaveAttribute('src', '/prints/killstreak.webp')
+  await page.locator('#killstreak summary').click()
+  await expect(page.locator('#killstreak details ul')).toBeVisible()
+})
+
+test.describe('phone rendering', () => {
+  test.use({
+    viewport: { width: 360, height: 800 },
+    hasTouch: true,
+  })
+
+  test('the film buffer follows layout changes and preserves its pose', async ({ page }) => {
+    await page.goto('/')
+    const paper = await show(page, 'paper')
+    const canvas = paper.locator('canvas')
+    await expect(canvas).toHaveAttribute('width', '288')
+    await expect(canvas).toHaveAttribute('height', '184')
+    await paper.getByRole('slider').press('Home')
+    await page.setViewportSize({ width: 420, height: 800 })
+    await show(page, 'paper')
+    await expect(canvas).toHaveAttribute('width', '320')
+    await expect(paper.getByRole('slider')).toHaveAttribute('aria-valuenow', '0')
+    await expect(paper.locator('.film-caption')).toContainText('approaches')
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 420)
+  })
+
+  test('the scanner releases the cutaway when hidden and the tiles snap into place', async ({ page }) => {
+    await page.goto('/')
+    // Keep the grain overlay out of the software-rendered reference images.
+    await page.addStyleTag({ content: '.rave::after { display: none; }' })
+    const rover = await show(page, 'ironman')
+    await expect(rover.locator('canvas')).toHaveCount(1)
+    await rover.getByRole('slider').tap()
+    await expect(rover.locator('canvas')).toHaveCount(2)
+    await expect(rover.locator('canvas').last()).toBeVisible()
+    const mahjong = await show(page, 'mahjong')
+    await expect(rover.locator('canvas')).toHaveCount(0)
+    const tiles = mahjong.getByRole('button', { name: /four-dot/ })
+    await expect(tiles).toHaveScreenshot('tiles-apart.png', { maxDiffPixelRatio: .01 })
+    await tiles.tap()
+    await expect(tiles).toHaveAttribute('aria-pressed', 'true')
+    await expect(tiles).toHaveScreenshot('tiles-joined.png', { maxDiffPixelRatio: .01 })
+    await tiles.tap()
+    await expect(tiles).toHaveScreenshot('tiles-apart.png', { maxDiffPixelRatio: .01 })
+  })
+})
