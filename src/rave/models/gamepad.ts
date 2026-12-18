@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Pose, Stage } from './stage'
+import { settle, type Pose, type Stage } from './stage'
 
 export function gamepad({ scene, group, box, disc, plate, mesh, ink, paper }: Stage): Pose {
   const pad = group(scene)
@@ -11,12 +11,14 @@ export function gamepad({ scene, group, box, disc, plate, mesh, ink, paper }: St
   plate(pad, ink, outline, -14, 18)
   plate(pad, paper, outline, 5, 3).scale.set(.985, .97, 1)
   plate(pad, ink, outline, 9, 8).scale.set(.96, .91, 1)
-  for (const side of [-1, 1]) {
+  const sticks = [-1, 1].map(side => {
+    const stick = group(pad, side * 31, -7)
     box(pad, ink, side * 63, 55, -6, 38, 15, 19)
-    disc(pad, paper, side * 31, -7, 19, 19)
-    disc(pad, ink, side * 31, -7, 24, 15, 9)
-    disc(pad, paper, side * 31, -7, 29, 10)
-    disc(pad, ink, side * 31, -7, 31, 7)
+    disc(stick, paper, 0, 0, 19, 19)
+    disc(stick, ink, 0, 0, 24, 15, 9)
+    const cap = group(stick, 0, 0, 29)
+    disc(cap, paper, 0, 0, 0, 10)
+    disc(cap, ink, 0, 0, 2, 7)
     for (let i = 0; i < 6; i++) {
       box(pad, paper, side * (88 + i * 3.4), -24 - i * 4.5, 18, 14, 1.8).rotation.z = side * .5
     }
@@ -30,7 +32,8 @@ export function gamepad({ scene, group, box, disc, plate, mesh, ink, paper }: St
       disc(traces, ink, 164 + i * 5, y, 0, 3)
     }
     box(pad, paper, side * 66, 39, 18, 26, 2)
-  }
+    return { stick, cap }
+  })
   box(pad, paper, -70, 15, 21, 12, 38, 6)
   box(pad, paper, -70, 15, 21, 38, 12, 6)
   for (const tilt of [-1, 1]) box(pad, paper, 0, 26, 19, 22, 4).rotation.z = tilt * .78
@@ -41,9 +44,14 @@ export function gamepad({ scene, group, box, disc, plate, mesh, ink, paper }: St
     const arc = new THREE.TorusGeometry(100, 2.2, 5, 28, 1.76)
     mesh(halo, arc, ink, 0, 0, 0).rotation.z = i * Math.PI * 2 / 3
   }
-  return (position, pulse) => {
+  return (position, pulse, entry = 1, idle = 0) => {
+    sticks.forEach(({ stick }, i) => { stick.position.z = 58 * settle(entry, i * .12) })
+    const orbit = 2 * Math.PI * idle
+    sticks[0].cap.position.set(4.5 * Math.sin(orbit), 2 * (1 - Math.cos(orbit)), 29)
     pad.rotation.set(-.42, -.54 + 1.08 * position, .14)
-    halo.rotation.z = position * .75
-    keys.forEach((button, i) => { button.position.z = 22 - 4 * pulse * (i % 2 ? .5 : 1) })
+    halo.rotation.z = position * .75 - .45 * settle(entry) + orbit / 6
+    keys.forEach((button, i) => {
+      button.position.z = 22 + 56 * settle(entry, .14 + i * .08) - 4 * pulse * (i % 2 ? .5 : 1)
+    })
   }
 }

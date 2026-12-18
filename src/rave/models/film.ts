@@ -5,9 +5,10 @@ export function film({ scene, group, box, disc, plate, ink, paper }: Stage): Pos
   disc(reel, ink, 0, 0, 0, 106, 12)
   disc(reel, paper, 0, 0, 7, 98)
   disc(reel, ink, 0, 0, 9, 93)
+  const sprockets = group(reel)
   for (let i = 0; i < 16; i++) {
     const angle = Math.PI * i / 8
-    disc(reel, paper, Math.cos(angle) * 78, Math.sin(angle) * 78, 11, 9)
+    disc(sprockets, paper, Math.cos(angle) * 78, Math.sin(angle) * 78, 11, 9)
   }
   const frame = group(scene)
   frame.rotation.y = -.1
@@ -25,9 +26,12 @@ export function film({ scene, group, box, disc, plate, ink, paper }: Stage): Pos
   box(train, ink, 0, 0, 5, 83, 16, 5)
   for (let i = -3; i <= 3; i++) box(train, paper, i * 11, 1, 9, 7, 6)
   for (const x of [-30, 30]) disc(train, paper, x, -10, 8, 4)
-  return position => {
-    train.position.x = (position - .5) * 218
+  return (position, _pulse, entry = 1, idle = 0) => {
+    const advance = (1 - entry) ** 2
+    train.position.x = (position - .5) * 218 - Math.min(48, position * 218) * advance
     sun.position.y = 8 + position * 19
-    reel.rotation.z = -position * Math.PI
+    reel.rotation.z = -position * Math.PI + advance * .68
+    sprockets.rotation.z = -Math.PI / 8 * idle
+    frame.position.y = 9 * advance
   }
 }

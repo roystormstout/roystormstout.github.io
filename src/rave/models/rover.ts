@@ -6,13 +6,20 @@ export function rover({ scene, group, box, disc, ink, paper }: Stage): Pose {
   const wheels: THREE.Group[] = []
   rig.rotation.set(.48, -.65, 0, 'XYZ')
   const shell = group(rig)
+  const outline = group(rig)
+  const sensors = group(shell)
+  for (const x of [-65, 65]) {
+    for (const z of [-38, 38]) box(outline, ink, x, 32, z, 2, 38, 2)
+    box(outline, ink, x, 51, 0, 2, 2, 76)
+  }
+  for (const z of [-38, 38]) box(outline, ink, 0, 51, z, 130, 2, 2)
   box(rig, ink, 0, 0, 0, 178, 19, 88)
   box(rig, paper, 0, 12, 0, 171, 7, 84)
   box(shell, ink, 0, 32, 0, 130, 36, 76)
   box(shell, paper, 0, 51, 0, 120, 4, 64)
   for (let i = 0; i < 7; i++) box(shell, ink, -48 + i * 7, 54, 0, 3, 3, 44)
-  box(shell, ink, 28, 66, 0, 15, 28, 16)
-  box(shell, ink, 28, 84, 0, 31, 23, 81)
+  box(sensors, ink, 28, 66, 0, 15, 28, 16)
+  box(sensors, ink, 28, 84, 0, 31, 23, 81)
   const board = group(rig, 0, 22, 0)
   box(board, ink, 0, 0, 0, 140, 4, 76)
   box(board, paper, 0, 6, 0, 40, 8, 40)
@@ -22,7 +29,7 @@ export function rover({ scene, group, box, disc, ink, paper }: Stage): Pose {
       box(board, paper, side * 38, 4, i * 11, 44, 3, 4)
       box(board, paper, side * 10 * i, 4, side * 27, 3, 3, 14)
     }
-    const lens = group(shell, 44, 84, 23 * side)
+    const lens = group(sensors, 44, 84, 23 * side)
     lens.rotation.y = Math.PI / 2
     disc(lens, paper, 0, 0, 0, 9, 4)
     disc(lens, ink, 0, 0, 3, 6)
@@ -44,9 +51,12 @@ export function rover({ scene, group, box, disc, ink, paper }: Stage): Pose {
       }
     }
   }
-  return (angle, pass) => {
+  return (angle, pass, entry = 1, idle = 0) => {
     for (const wheel of wheels) wheel.rotation.z = -angle
     shell.visible = pass === 0
-    board.visible = !shell.visible
+    outline.visible = shell.visible && entry < 1
+    board.visible = !shell.visible || entry < .65
+    shell.scale.y = .08 + .92 * entry
+    sensors.position.y = 2.5 * Math.sin(idle * Math.PI) ** 2
   }
 }

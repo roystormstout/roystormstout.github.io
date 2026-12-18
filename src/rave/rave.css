@@ -346,6 +346,7 @@
 }
 
 .rave .rv-meta {
+  position: relative;
   grid-area: meta;
   display: flex;
   justify-content: space-between;
@@ -353,7 +354,41 @@
   flex-wrap: wrap;
   gap: 1em;
   padding-bottom: .85em;
-  border-bottom: .125rem solid;
+  margin-bottom: .125rem;
+}
+
+.rave .rv-meta::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: .125rem;
+  background: currentColor;
+  transform-origin: left;
+}
+
+.rave .rv-project[data-inverted="true"] .rv-meta::after {
+  transform-origin: right;
+}
+
+.rave .rv-project:has(.mesh-stage[data-entered]) {
+  .rv-meta::after { animation: print-rule 320ms ease-out; }
+  .rv-meta b { animation: number-stamp 300ms ease-out; }
+  h3 { animation: print-register 260ms 70ms ease-out; }
+}
+
+@keyframes print-rule {
+  from { scale: .06 1; }
+}
+
+@keyframes number-stamp {
+  from { translate: 0 -.4rem; scale: .9; }
+  65% { translate: 0 .085rem; scale: 1.04; }
+}
+
+@keyframes print-register {
+  from { text-shadow: -.06em 0 color-mix(in srgb, currentColor 40%, transparent),
+                       .06em 0 color-mix(in srgb, currentColor 25%, transparent); }
+  to { text-shadow: 0 0 transparent, 0 0 transparent; }
 }
 
 .rave .rv-meta span {

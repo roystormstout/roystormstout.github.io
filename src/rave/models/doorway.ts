@@ -17,8 +17,9 @@ export function doorway({ scene, group, box, disc, plate, ink, paper }: Stage): 
     for (const y of [-77, 77]) box(hinge, paper, 68, y, side * 5, 120, 2)
     disc(hinge, paper, 114, 0, side * 8, 6, 8)
   }
-  return position => {
-    hinge.rotation.y = -(1 - position) * 2.13
+  return (position, _pulse, entry = 1, idle = 0) => {
+    hinge.rotation.y = -(1 - position) * (2.13 - 1.43 * (1 - entry) ** 3)
     heart.rotation.y = .45 * position - .23
+    heart.position.y = 6 * Math.sin(2 * Math.PI * idle)
   }
 }

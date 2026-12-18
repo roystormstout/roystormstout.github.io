@@ -1,10 +1,10 @@
-import type { Pose, Stage } from './stage'
+import { settle, type Pose, type Stage } from './stage'
 
 export function mahjong({ scene, group, disc, plate, ink, paper }: Stage): Pose {
   const hand = group(scene)
   hand.rotation.set(-.28, -.14, 0)
   const outline = [[-42, -55], [-34, -63], [34, -63], [42, -55], [42, 55], [34, 63], [-34, 63], [-42, 55]]
-  const tiles = [3, 4, 5].map(dots => {
+  const [left, middle, right] = [3, 4, 5].map(dots => {
     const tile = group(hand, (dots - 4) * 92)
     plate(tile, ink, outline, -14, 25)
     plate(tile, paper, outline, 12, 4).scale.set(.91, .94, 1)
@@ -17,11 +17,12 @@ export function mahjong({ scene, group, disc, plate, ink, paper }: Stage): Pose 
     }
     return tile
   })
-  return position => {
+  return (position, _pulse, entry = 1, idle = 0) => {
     const lift = 1 - position
-    tiles[1].position.set(0, 21 * lift, 49 * lift)
-    tiles[1].rotation.set(.14 * lift, -.22 * lift, -.16 * lift)
-    tiles[0].position.x = -92 - 20 * lift
-    tiles[2].position.x = 92 + 20 * lift
+    const hover = 5 * Math.sin(2 * Math.PI * idle)
+    middle.position.set(0, (21 + hover) * lift - 32 * settle(entry, .32), 49 * lift)
+    middle.rotation.set(.14 * lift, -.22 * lift, -.16 * lift)
+    left.position.x = -92 - 20 * lift - 16 * settle(entry)
+    right.position.x = 92 + 20 * lift + 16 * settle(entry, .16)
   }
 }

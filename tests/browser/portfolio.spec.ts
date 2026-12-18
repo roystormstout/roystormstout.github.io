@@ -66,6 +66,36 @@ test.describe('phone rendering', () => {
     hasTouch: true,
   })
 
+  test('swiping over fully visible artwork continues assembly instead of dragging the control', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    const slider = page.locator('#xbox [role="slider"]')
+    const start = await slider.evaluate(async el => {
+      await el.ownerDocument.fonts.ready
+      const root = el.ownerDocument.documentElement
+      root.scrollBy({ top: el.getBoundingClientRect().bottom - root.clientHeight + 24, behavior: 'instant' })
+      return root.scrollTop
+    })
+    const canvas = slider.locator('canvas')
+    // Isolate the face buttons from the moving halo and left thumbstick.
+    const pose = () => canvas.evaluate(el => {
+      const region = el.getContext('2d').getImageData(el.width * .61, el.height * .27, el.width * .1, el.height * .23)
+      return region.data.join()
+    })
+    await expect(canvas).toBeVisible()
+    const initial = await pose()
+    const touch = await page.context().newCDPSession(page)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: 680 }] })
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 190, y: 565 }] })
+    await expect.poll(() => slider.evaluate(el => el.ownerDocument.documentElement.scrollTop)).toBeGreaterThan(start)
+    await expect.poll(async () => (await pose()) !== initial).toBe(true)
+    // End the pan without a momentum fling before returning to the same scroll position.
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+    await expect(slider).toHaveAttribute('aria-valuenow', '48')
+    await slider.evaluate((el, top) => el.ownerDocument.documentElement.scrollTo({ top, behavior: 'instant' }), start)
+    await expect.poll(async () => (await pose()) === initial).toBe(true)
+  })
+
   test('the film buffer follows layout changes and preserves its pose', async ({ page }) => {
     await page.goto('/')
     const paper = await show(page, 'paper')

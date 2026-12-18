@@ -124,9 +124,9 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
     model.pose(wheelAngle, 1)
     render(model, cutaway)
   }
-  function roll(angle: number) {
+  function roll(angle: number, entry = 1, idle = 0) {
     wheelAngle = angle
-    model.pose(angle, 0)
+    model.pose(angle, 0, entry, idle)
     render(model, output)
     if (scanning) drawCutaway()
   }
@@ -135,7 +135,7 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
     scanning = false
     host.classList.remove('scanning')
   }
-  function draw(position: number, pulse = 0) {
+  function draw(position: number, pulse = 0, entry = 1, idle = 0) {
     if (id === 'ironman') {
       if (!scanning) {
         drawCutaway()
@@ -147,7 +147,7 @@ export function mountPrint(host: HTMLElement, id: Project['id'], inverted: boole
       host.style.setProperty('--scan', `${22 + position * 56}%`)
       return
     }
-    model.pose(position, pulse)
+    model.pose(position, pulse, entry, idle)
     render(model, output)
   }
 

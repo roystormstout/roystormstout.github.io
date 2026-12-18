@@ -43,7 +43,7 @@ export default function ProjectPrint({ id, inverted }: PrintProps) {
   const playback = useRef<ReturnType<typeof createPrintPlayback> | null>(null)
   const target = useRef(position)
   const lastZone = useRef(-1)
-  const drag = useRef<{ id: number; x: number; start: number; moved: boolean } | null>(null)
+  const drag = useRef<{ id: number; x: number; y: number; start: number; moved: boolean } | null>(null)
 
   useEffect(() => {
     const element = host.current
@@ -80,10 +80,13 @@ export default function ProjectPrint({ id, inverted }: PrintProps) {
     const gesture = drag.current
     if (gesture && gesture.id === event.pointerId && control && event.currentTarget.hasPointerCapture(event.pointerId)) {
       const delta = event.clientX - gesture.x
-      if (Math.abs(delta) < 5 && !gesture.moved) return
+      if (!gesture.moved && Math.abs(delta) < 5) return
+      if (!gesture.moved && event.pointerType !== 'mouse' && Math.abs(delta) <= Math.abs(event.clientY - gesture.y)) return
       gesture.moved = true
       move(gesture.start + delta / (rect.width * control.travel))
-    } else if (id === 'ironman' && event.pointerType !== 'touch') {
+    } else if (playback.current?.assembling || event.pointerType === 'touch') {
+      return
+    } else if (id === 'ironman') {
       move((x - .22) / .56)
     } else if (id === 'xbox') {
       const zone = Math.round(x * 2)
@@ -116,7 +119,7 @@ export default function ProjectPrint({ id, inverted }: PrintProps) {
         <button className="mesh-action" type="button"
           aria-label="Add one unit of usage"
           aria-describedby="sample-bill"
-          onPointerEnter={event => { if (event.pointerType === 'mouse') move(position, true) }}
+          onPointerEnter={event => { if (event.pointerType === 'mouse' && !playback.current?.assembling) move(position, true) }}
           onClick={() => move(target.current + 1, true)}>
           {art}
         </button>
@@ -133,7 +136,7 @@ export default function ProjectPrint({ id, inverted }: PrintProps) {
         aria-label="Dash across the KillStreak free-for-all arena"
         aria-description="The player moves first. The outline shows when the server catches up."
         onPointerMove={event => {
-          if (event.pointerType !== 'mouse' || event.buttons) return
+          if (event.pointerType !== 'mouse' || event.buttons || playback.current?.assembling) return
           const rect = event.currentTarget.getBoundingClientRect()
           const x = (event.clientX - rect.left) / rect.width
           if (x > .4 && x < .6) return
@@ -158,14 +161,15 @@ export default function ProjectPrint({ id, inverted }: PrintProps) {
           : 'Drag sideways, tap a position, or use the left and right arrow keys.'}
         onPointerDown={event => {
           if (!event.isPrimary || event.button !== 0) return
+          if (event.pointerType === 'mouse') playback.current?.interrupt()
           event.currentTarget.setPointerCapture(event.pointerId)
-          drag.current = { id: event.pointerId, x: event.clientX, start: playback.current?.position ?? position, moved: false }
+          drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: playback.current?.position ?? position, moved: false }
         }}
         onPointerMove={trace}
         onPointerLeave={() => { lastZone.current = -1 }}
         onPointerCancel={event => {
           if (drag.current?.id !== event.pointerId) return
-          move(drag.current.start)
+          if (drag.current.moved) move(drag.current.start)
           drag.current = null
         }}
         onClick={event => {

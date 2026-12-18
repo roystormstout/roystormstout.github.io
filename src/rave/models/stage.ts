@@ -1,6 +1,18 @@
 import * as THREE from 'three'
 
-export type Pose = (position: number, pulse: number) => void
+// Ambient progress is independent of the visitor's selected position and interaction.
+export type Pose = (position: number, pulse: number, entry?: number, idle?: number) => void
+
+export function settle(progress: number, delay = 0) {
+  const t = Math.max(0, (progress - delay) / (1 - delay))
+  return 1 - t * t * (3 - 2 * t)
+}
+
+// Phase counts complete cycles so the wave fades in only once, not on every lap.
+export function sweep(phase: number, index: number, count: number) {
+  const wave = .5 + .5 * Math.cos(2 * Math.PI * (phase - index / count))
+  return Math.min(1, phase * 6) * wave ** 3
+}
 
 // Every print uses the same 360 x 230 stage, lit from the upper left.
 export function stage(inverted: boolean) {
