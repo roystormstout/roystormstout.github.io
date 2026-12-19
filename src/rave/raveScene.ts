@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { leadOffset } from './lead'
 
 type Frame = {
   width: number
@@ -14,11 +15,20 @@ type Frame = {
 const vertexShader = `
   varying vec3 local;
   varying vec3 facing;
+  #ifdef LEAD
+    attribute vec3 spine;
+    uniform float outlet;
+  #endif
 
   void main() {
     local = position;
     facing = normalMatrix * normal;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    #ifdef LEAD
+      // Pin the last bend to the lineup while the headphones turn independently.
+      vec4 axis = projectionMatrix * modelViewMatrix * vec4(spine, 1.);
+      gl_Position.x += (outlet - axis.x) * smoothstep(.72, .99, -axis.y);
+    #endif
   }
 `
 
@@ -189,7 +199,19 @@ export function createRave(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
     new THREE.Vector3(.86, -1.83, .43),
     new THREE.Vector3(1.05, -3, .5),
   ])
-  add(head, new THREE.TubeGeometry(cord, 80, .021, 12, false), black)
+  const tube = new THREE.TubeGeometry(cord, 80, .021, 12, false)
+  const { tubularSegments, radialSegments } = tube.parameters
+  const spine = new THREE.BufferAttribute(new Float32Array(tube.attributes.position.count * 3), 3)
+  for (let i = 0; i <= tubularSegments; i++) {
+    const { x, y, z } = cord.getPointAt(i / tubularSegments)
+    for (let j = 0; j <= radialSegments; j++) spine.setXYZ(i * (radialSegments + 1) + j, x, y, z)
+  }
+  tube.setAttribute('spine', spine)
+  const lead = black.clone()
+  lead.defines = { LEAD: 1 }
+  lead.uniforms.outlet = { value: 0 }
+  materials.push(lead)
+  add(head, tube, lead)
 
   return {
     resize(width: number, height: number) {
@@ -197,6 +219,7 @@ export function createRave(canvas: HTMLCanvasElement, context: WebGL2RenderingCo
       renderer.setDrawingBufferSize(width, height, ratio)
       const halfHeight = Math.max(1.395, 1.59 * height / width)
       const halfWidth = halfHeight * width / height
+      lead.uniforms.outlet.value = 2 * leadOffset(width, height) / width
       camera.left = -halfWidth
       camera.right = halfWidth
       camera.top = halfHeight

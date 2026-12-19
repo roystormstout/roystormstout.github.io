@@ -10,6 +10,8 @@ Edit `src/projects.ts` to update the profile and projects. Keep projects newest 
 
 `src/App.tsx` renders the portfolio and project illustrations. `src/Artwork.tsx` loads the Three.js scene in `src/rave/raveScene.ts` and handles sizing, interaction, motion preferences, and cleanup. `public/rave.webp` is the fallback when WebGL is unavailable or animation is paused.
 
+`src/rave/Cable.tsx` connects the headphones to the project lineup and turntables. `cableRoute.ts` measures the visible prints when the layout changes, then scrubs the stroke and plug along the same SVG paths. When adding a project, include its socket symbol and artwork clearance there. The header motion control also disables the cable.
+
 `public/portfolio.png` is the 1200 × 630 link preview. Visible prints loop subtle details independently of scroll position, capped at about 20 fps. Touch-first devices and devices reporting up to four logical cores target 30 fps for idle hero motion and 12 fps for idle prints.
 
 Run `npm run check` to lint, run unit tests, and build. Install Chromium once with `npx playwright install chromium --only-shell`, then run `npm run test:browser`. Playwright starts a local production preview on port 4173 and compares software-rendered tile images against `tests/browser/snapshots/`. Review visual changes before updating those baselines with `npm run test:browser -- --update-snapshots`.

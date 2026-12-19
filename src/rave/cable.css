@@ -1,0 +1,162 @@
+#lineup {
+  position: relative;
+  --lead-width: clamp(3px, .4vw, 6px);
+}
+
+.cable {
+  --jack-bg: var(--acid);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  contain: strict;
+}
+
+.cable-route, .cable-plug {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+.cable-lines {
+  fill: none;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: var(--lead-width);
+}
+
+.cable-plug {
+  visibility: hidden;
+  offset-anchor: 50% 50%;
+  offset-rotate: auto;
+  will-change: transform;
+}
+
+.cable [data-dark] {
+  color: var(--acid);
+  --jack-bg: var(--ink);
+}
+
+.cable-jacks .jack-on, .cable-jacks .jack-hit {
+  opacity: 0;
+}
+
+.cable-jacks [data-connected] .jack-on,
+.cable-jacks [data-docked] .jack-hit {
+  opacity: 1;
+}
+
+.rave[data-playing="true"] .rv-stripe {
+  mask-image: linear-gradient(to right, black calc(var(--lead-x) - 10px),
+    transparent calc(var(--lead-x) - 10px) calc(var(--lead-x) + 10px), black calc(var(--lead-x) + 10px));
+}
+
+.cable-deck {
+  background: var(--ink);
+  color: var(--acid);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(2rem, 3vw, 3rem) var(--gutter);
+  gap: clamp(.25rem, 1.8vw, 2rem);
+  --spin: 0deg;
+  --level: 0;
+}
+
+.deck-table {
+  width: min(27%, 17rem);
+  flex: none;
+}
+
+.deck-table:last-child { transform: scaleX(-1); }
+.deck-vinyl { rotate: var(--spin); }
+
+.rave[data-playing="false"] .deck-meters { --level: 1; }
+
+.deck-mixer {
+  flex: 1;
+  max-width: 29rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: clamp(.5rem, 1.7vw, 2rem);
+}
+
+.deck-input {
+  width: clamp(2.25rem, 5vw, 4.25rem);
+  aspect-ratio: 1;
+  position: relative;
+  flex: none;
+  border: .2rem solid;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 25%, currentColor 26% 42%, var(--ink) 43% 56%, currentColor 57% 61%, transparent 62%);
+}
+
+.deck-input .rv-label {
+  position: absolute;
+  top: 125%;
+  left: 50%;
+  translate: -50% 0;
+  letter-spacing: .15em;
+  white-space: nowrap;
+  width: max-content;
+  border: 1px solid;
+  padding: 0 .45em;
+  visibility: hidden;
+}
+
+.deck-input[data-connected] .rv-label {
+  visibility: visible;
+  background: var(--acid);
+  color: var(--ink);
+}
+.deck-input[data-connected] { box-shadow: 0 0 0 .24rem var(--ink), 0 0 0 .34rem var(--acid); }
+
+.deck-input[data-connected]::before {
+  content: '';
+  position: absolute;
+  inset: -.4rem;
+  border-radius: 50%;
+  border: .16rem solid;
+  animation: jack-lock .48s ease-out forwards;
+}
+@keyframes jack-lock {
+  to { scale: 1.65; opacity: 0; }
+}
+
+.deck-meters {
+  flex: 1;
+  height: clamp(3.75rem, 9vw, 8rem);
+  mask-image: repeating-linear-gradient(to right, black 0 12%, transparent 12% 17.6%);
+  position: relative;
+}
+
+.deck-meters::before,
+.deck-meters::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to top, currentColor 0 5%, transparent 5% 8%);
+}
+.deck-meters::before { opacity: .2; }
+.deck-meters::after {
+  transform-origin: bottom;
+  scale: 1 var(--level);
+  clip-path: polygon(0 56%, 15% 56%, 15% 23%, 33% 23%, 33% 37%, 50% 37%, 50% 6%, 68% 6%, 68% 30%, 86% 30%, 86% 46%, 100% 46%, 100% 100%, 0 100%);
+}
+.deck-meters:last-child { transform: scaleX(-1); }
+.deck-mixer:has([data-connected]) .deck-meters::after {
+  animation: level-check .76s ease-out;
+}
+.deck-mixer:has([data-connected]) .deck-meters:last-child::after { animation-delay: .08s; }
+@keyframes level-check {
+  18% { scale: 1 .38; }
+  36% { scale: 1 1.06; }
+  57% { scale: 1 .7; }
+  82% { scale: 1 .94; }
+}
+
+@media (forced-colors: active) {
+  .cable, .cable-deck { display: none; }
+}

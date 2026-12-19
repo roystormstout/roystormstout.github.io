@@ -22,6 +22,9 @@ function softwareRenderer() {
   const projector = new Projector()
   let depth: Float32Array
   let image: ImageData
+  let pixels: Uint32Array
+  const rgba = new Uint8ClampedArray([0, 0, 0, 255])
+  const packed = new Uint32Array(rgba.buffer)
   const light = new Vector3(-3, 6, 7).normalize()
   const color = new Color()
 
@@ -30,10 +33,11 @@ function softwareRenderer() {
     if (!image || image.width !== width || image.height !== height) {
       depth = new Float32Array(width * height)
       image = new ImageData(width, height)
+      pixels = new Uint32Array(image.data.buffer)
     }
     const { elements }: { elements: unknown[] } = projector.projectScene(model.scene, model.camera, false, false)
     depth.fill(Infinity)
-    image.data.fill(0)
+    pixels.fill(0)
     for (const face of elements) {
       if (!(face instanceof RenderableFace) || !(face.material instanceof MeshLambertMaterial)) continue
       const a = face.v1.positionScreen
@@ -54,6 +58,11 @@ function softwareRenderer() {
       const vy = (bx - ax) / area
       const intensity = (.85 + 2.55 * Math.max(0, face.normalModel.dot(light))) / Math.PI
       color.copy(face.material.color).multiplyScalar(intensity).convertLinearToSRGB()
+      // Flat-shaded triangles share a single clamped RGBA value.
+      rgba[0] = color.r * 255
+      rgba[1] = color.g * 255
+      rgba[2] = color.b * 255
+      const pixel = packed[0]
       const right = Math.min(width, Math.ceil(Math.max(ax, bx, cx)))
       const bottom = Math.min(height, Math.ceil(Math.max(ay, by, cy)))
       const left = Math.max(0, Math.floor(Math.min(ax, bx, cx)))
@@ -68,10 +77,7 @@ function softwareRenderer() {
           const index = y * width + x
           if (z >= depth[index]) continue
           depth[index] = z
-          image.data[index * 4] = color.r * 255
-          image.data[index * 4 + 1] = color.g * 255
-          image.data[index * 4 + 2] = color.b * 255
-          image.data[index * 4 + 3] = 255
+          pixels[index] = pixel
         }
       }
     }

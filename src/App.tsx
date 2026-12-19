@@ -4,6 +4,7 @@ import '@fontsource/space-grotesk/latin-500.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import { useContext, useState } from 'react'
 import Artwork from './Artwork'
+import Cable from './rave/Cable'
 import ProjectPrint from './rave/ProjectPrint'
 import { projects, profile } from './projects'
 import { MotionContext, useMotionPreference } from './motion'
@@ -139,6 +140,7 @@ function Lineup() {
           <Project key={project.id} project={project} number={index + 1} visibleIndex={visible.indexOf(project)} />
         ))}
       </div>
+      <Cable filter={filter} />
     </section>
   )
 }

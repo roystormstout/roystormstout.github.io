@@ -352,7 +352,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'meta' 'title' 'print' 'notes';
-  padding: clamp(1.75rem, 3vw, 4rem) var(--gutter) clamp(2.25rem, 4vw, 5rem);
+  padding: clamp(2.5rem, 3.6vw, 5rem) var(--gutter) clamp(3.25rem, 4.7vw, 6rem);
   color: var(--print);
   background: var(--paper);
 }
@@ -549,10 +549,18 @@
 }
 
 @media (max-width: 23rem) {
+  .rave h2 { font-size: 1.15rem; }
   .rave .rv-header,
   .rave .rv-footer {
     font-size: .68rem;
     letter-spacing: 0;
+  }
+
+  @media (max-width: 47.99rem) {
+    .rave .rv-meta, .rave .rv-notes, .rave .rv-project hgroup {
+      margin-inline: max(0px, 1.5rem - var(--gutter));
+    }
+    .rave .rv-filters { padding-right: max(var(--gutter), 1.5rem); }
   }
 
   .rave .rv-role { letter-spacing: 0; }

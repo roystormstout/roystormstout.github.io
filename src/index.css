@@ -16,12 +16,13 @@ button, a { color: inherit; font: inherit; cursor: pointer; }
   height: 100%;
   object-fit: contain;
   object-position: center bottom;
+  transform-origin: 57.1% bottom;
 }
 .artwork > canvas:not(.live), .artwork > canvas.live + img { visibility: hidden; }
 .rave[data-playing="true"] .artwork > canvas:not(.live) + img {
   animation: drift 10s ease-in-out infinite alternate;
 }
 @keyframes drift {
-  from { transform: translateX(-1%); }
-  to { transform: translateX(1%); }
+  from { transform: rotate(-.8deg); }
+  to { transform: rotate(.8deg); }
 }

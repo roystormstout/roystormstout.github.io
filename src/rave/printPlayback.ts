@@ -44,6 +44,7 @@ export function createPrintPlayback(
   }
 
   function trackScroll() {
+    if (ratio < entryStart) return
     layoutChanged = true
     schedule()
   }
@@ -163,7 +164,7 @@ export function createPrintPlayback(
       return
     }
     const idle = canIdle()
-    if (playing && !entered && !idle) return
+    if (playing && !idle && !dirty) return
     if (entryBegan !== undefined) {
       const t = Math.min(1, Math.max(0, (now - entryBegan) / 680))
       if (now - lastFrame >= 32 || t === 1) {
