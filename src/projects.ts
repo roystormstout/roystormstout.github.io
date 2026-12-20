@@ -1,6 +1,6 @@
 export const profile = {
   name: 'Roy Guo',
-  role: 'Full-stack engineer at Xbox',
+  role: 'Full-stack engineer & creator',
   github: 'https://github.com/roystormstout',
   linkedin: 'https://www.linkedin.com/in/glfeng/',
 };
