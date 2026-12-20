@@ -112,6 +112,16 @@
   border-bottom: .13rem solid;
 }
 
+.rave .rv-contact {
+  margin-left: auto;
+  padding-inline: 1em;
+  background: var(--ink);
+  color: var(--acid);
+}
+
+.rave .rv-contact:focus-visible { outline-color: var(--ink); }
+.rave .rv-footer { column-gap: clamp(1em, 3vw, 3em); }
+
 .rave .rv-header nav,
 .rave .rv-footer span {
   display: flex;
@@ -184,6 +194,10 @@
   height: clamp(84vw, 100svh - 22rem - 20vw, 103vw);
 }
 
+.rave :is(.art-handle, .rv-print-art) {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .rave .art-handle {
   position: absolute;
   inset: 6% 9% 13%;
@@ -198,34 +212,6 @@
 }
 
 .rave .art-handle:active { cursor: grabbing; }
-.rave .art-handle span {
-  position: absolute;
-  bottom: 5%;
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-  pointer-events: none;
-  background: var(--ink);
-  color: var(--acid);
-  padding: .35em .7em;
-  visibility: hidden;
-}
-.rave .art-handle:focus-visible span { visibility: visible; }
-@media (hover: none) {
-  .rave .art-handle span {
-    visibility: visible;
-    bottom: -10%;
-    left: 0;
-    translate: none;
-    background: var(--acid);
-    color: var(--ink);
-    font-size: .68rem;
-  }
-  .rave .rv-print:has(.art-handle) .rv-barcode { display: none; }
-}
-@media (hover: hover) {
-  .rave .art-handle:hover:not(:active) span { visibility: visible; }
-}
 
 .rave .rv-motion {
   display: inline-flex;
@@ -279,6 +265,7 @@
 }
 
 .rave h2 {
+  container-type: inline-size;
   color: var(--acid);
   background-color: var(--ink);
   font: 400 clamp(1.45rem, 3.2vw, 3.8rem)/1.1 var(--headline);
@@ -306,6 +293,12 @@
   height: .92em;
   margin-inline: .35em;
   background: repeating-linear-gradient(-62deg, currentColor 0 .23em, transparent .23em .37em);
+}
+
+@container (width < 19rem) {
+  .rave h2 .rv-label, .rave h2 .rv-down { display: none; }
+  .rave h2 a { padding-right: 45%; overflow-wrap: normal; }
+  .rave .rv-stripe { margin: 0; background: none; }
 }
 
 .rave .rv-filters {
@@ -368,7 +361,6 @@
 }
 
 .rave .rv-meta {
-  position: relative;
   grid-area: meta;
   display: flex;
   justify-content: space-between;
@@ -377,40 +369,15 @@
   gap: 1em;
   padding-bottom: .85em;
   margin-bottom: var(--project-space);
+  border-bottom: .125rem solid;
 }
 
-.rave .rv-meta::after {
-  content: '';
-  position: absolute;
-  inset: 100% 0 auto;
-  height: .125rem;
-  background: currentColor;
-  transform-origin: left;
-}
-
-.rave .rv-project[data-inverted="true"] .rv-meta::after {
-  transform-origin: right;
-}
-
-.rave .rv-project:has(.mesh-stage[data-entered]) {
-  .rv-meta::after { animation: print-rule 320ms ease-out; }
-  .rv-meta b { animation: number-stamp 300ms ease-out; }
-  h3 { animation: print-register 260ms 70ms ease-out; }
+.rave .rv-project:has(.mesh-stage[data-entered]) .rv-meta {
+  animation: print-rule 280ms ease-out;
 }
 
 @keyframes print-rule {
-  from { scale: .06 1; }
-}
-
-@keyframes number-stamp {
-  from { translate: 0 -.4rem; scale: .9; }
-  65% { translate: 0 .085rem; scale: 1.04; }
-}
-
-@keyframes print-register {
-  from { text-shadow: -.06em 0 color-mix(in srgb, currentColor 40%, transparent),
-                       .06em 0 color-mix(in srgb, currentColor 25%, transparent); }
-  to { text-shadow: 0 0 transparent, 0 0 transparent; }
+  from { border-bottom-color: transparent; }
 }
 
 .rave .rv-meta span {
@@ -548,6 +515,20 @@
   display: none;
 }
 
+@media (max-width: 47.99rem) {
+  .rave .rv-meta, .rave .rv-notes, .rave .rv-project hgroup {
+    margin-inline: max(0px, 1.5rem - var(--gutter));
+  }
+  .rave .rv-filters { padding-right: max(var(--gutter), 1.5rem); }
+  .rave .rv-barcode { display: none; }
+}
+
+@media (max-width: 28rem) {
+  .rave .rv-stripe { background: none; }
+  .rave .rv-footer span { display: none; }
+  .rave .rv-contact { margin-left: 0; }
+}
+
 @media (max-width: 23rem) {
   .rave h2 { font-size: 1.15rem; }
   .rave .rv-header,
@@ -555,16 +536,7 @@
     font-size: .68rem;
     letter-spacing: 0;
   }
-
-  @media (max-width: 47.99rem) {
-    .rave .rv-meta, .rave .rv-notes, .rave .rv-project hgroup {
-      margin-inline: max(0px, 1.5rem - var(--gutter));
-    }
-    .rave .rv-filters { padding-right: max(var(--gutter), 1.5rem); }
-  }
-
   .rave .rv-role { letter-spacing: 0; }
-  .rave .rv-barcode { display: none; }
   .rave .rv-filters {
     gap: .25rem;
     letter-spacing: 0;
@@ -652,6 +624,7 @@
   .rave #ironman {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 2vw;
+    grid-template-rows: auto clamp(1rem, 3vw, 4rem) auto auto 1fr;
   }
 
   .rave #xbox .rv-print-art {
@@ -663,17 +636,24 @@
 @media (min-width: 64rem) {
   .rave .rv-project[data-category="Play"] {
     grid-column: span 1;
+    grid-row: span 5;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-    grid-template-areas: 'meta' 'title' 'print' 'notes';
+    grid-template-rows: subgrid;
+    grid-template-areas: 'meta' 'title' 'print' 'notes' 'notes';
   }
 
   .rave .rv-project[data-category="Play"] .rv-print-art {
+    align-self: start;
     width: min(80%, 30rem);
     margin-block: var(--project-space);
   }
 
-  .rave .rv-project[data-category="Play"] .rv-notes { margin-top: 0; }
+  .rave .rv-project[data-category="Play"] .rv-notes {
+    display: grid;
+    grid-template-rows: subgrid;
+    align-self: stretch;
+    margin-top: 0;
+  }
 }
 
 @media (forced-colors: active) {

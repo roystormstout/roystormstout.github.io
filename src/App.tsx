@@ -2,7 +2,7 @@ import '@fontsource/anton/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/space-grotesk/latin-500.css'
 import '@fontsource/space-grotesk/latin-700.css'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import Artwork from './Artwork'
 import Cable from './rave/Cable'
 import ProjectPrint from './rave/ProjectPrint'
@@ -114,14 +114,35 @@ function Project({ project, number, visibleIndex }: { project: (typeof projects)
 
 const categories = ['All', ...new Set(projects.map(project => project.category))]
 
+function currentFilter() {
+  const value = new URLSearchParams(window.location.search).get('filter')
+  return categories.find(category => category.toLowerCase() === value) ?? 'All'
+}
+
 function Lineup() {
-  const [filter, setFilter] = useState('All')
+  const [filter, setFilter] = useState(currentFilter)
   const visible = projects.filter(project => filter === 'All' || project.category === filter)
+
+  useEffect(() => {
+    const restore = () => setFilter(currentFilter())
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
+
+  function selectFilter(category: string) {
+    if (category === filter) return
+    const url = new URL(window.location.href)
+    if (category === 'All') url.searchParams.delete('filter')
+    else url.searchParams.set('filter', category.toLowerCase())
+    url.hash = 'lineup'
+    window.history.pushState(null, '', url)
+    setFilter(category)
+  }
 
   return (
     <section id="lineup" aria-labelledby="rv-program">
       <h2 id="rv-program">
-        <a href={`#${visible[0].id}`}>
+        <a href="#lineup">
           <Arrow direction="down" /> Project lineup
           <span className="rv-stripe" aria-hidden="true" />
           <span className="rv-label">2017 — Now</span>
@@ -129,7 +150,7 @@ function Lineup() {
       </h2>
       <div className="rv-filters rv-label" role="group" aria-label="Filter projects">
         {categories.map(category => (
-          <button key={category} type="button" aria-pressed={filter === category} onClick={() => setFilter(category)}>
+          <button key={category} type="button" aria-pressed={filter === category} onClick={() => selectFilter(category)}>
             {category}
           </button>
         ))}
@@ -159,6 +180,7 @@ export default function App() {
       </MotionContext.Provider>
       <footer className="rv-footer rv-label">
         <span><Emblem />{profile.name}</span>
+        <a className="rv-contact" href={profile.linkedin}>LinkedIn <Arrow /></a>
         <a href={profile.github}>GitHub <Arrow /></a>
         <a href="#rave-top">Back to top <Arrow direction="up" /></a>
       </footer>

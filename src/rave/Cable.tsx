@@ -9,11 +9,13 @@ function Turntable() {
       <circle r="82" />
       <circle r="76" strokeWidth="5" strokeDasharray="2 5" />
       <g className="deck-vinyl">
-        <circle r="68" strokeWidth="2" />
-        <path d="M-63 0A63 63 0 0 1-35-52M63 0A63 63 0 0 1 35 52" strokeWidth="4" />
-        <circle r="56" strokeWidth="1" />
-        <circle r="49" strokeWidth="2" strokeDasharray="34 8 18 17" />
-        <circle r="40" strokeWidth="1" />
+        <g className="deck-grooves">
+          <circle r="68" strokeWidth="2" />
+          <path d="M-63 0A63 63 0 0 1-35-52M63 0A63 63 0 0 1 35 52" strokeWidth="4" />
+          <circle r="56" strokeWidth="1" />
+          <circle r="49" strokeWidth="2" strokeDasharray="34 8 18 17" />
+          <circle r="40" strokeWidth="1" />
+        </g>
         <circle r="27" fill="currentColor" />
         <g stroke="var(--ink)" strokeLinecap="round" strokeWidth="4">
           <path d="M-9-12v8M9-12v8M-15 6Q0 25 15 6" />
@@ -25,8 +27,17 @@ function Turntable() {
         <path d="M93-69V-9L57 32" strokeWidth="5" />
         <path d="M47 36l14-18 10 8-15 18Z" />
       </g>
-      <path d="M-101 64h14v14h-14Z" fill="currentColor" />
     </svg>
+  )
+}
+
+function Meters() {
+  return (
+    <div className="deck-meters">
+      {[5, 9, 7, 11, 8, 6].map(level => (
+        <span key={level} style={{ height: `${level * 8}%` }} />
+      ))}
+    </div>
   )
 }
 
@@ -35,11 +46,11 @@ function Mixer() {
     <div className="cable-deck" aria-hidden="true">
       <Turntable />
       <div className="deck-mixer">
-        <div className="deck-meters" />
+        <Meters />
         <div className="deck-input">
           <span className="rv-label">Live</span>
         </div>
-        <div className="deck-meters" />
+        <Meters />
       </div>
       <Turntable />
     </div>

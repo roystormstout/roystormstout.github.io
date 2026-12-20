@@ -186,9 +186,7 @@ export default function Artwork() {
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') turnHead(0);
           }}
           onBlur={release}
-        >
-          <span className="rv-label" aria-hidden="true">Tap to nod / Drag to turn</span>
-        </button>
+        />
       )}
       <span id="turn-hint" hidden>Tap either earcup or use the left and right arrow keys to turn the character.</span>
     </div>

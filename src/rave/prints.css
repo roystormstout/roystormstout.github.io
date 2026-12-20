@@ -7,6 +7,7 @@
 }
 img.rv-print-art { height: auto; }
 
+.print-frame,
 .mesh-stage {
   display: block;
   position: relative;
@@ -15,6 +16,7 @@ img.rv-print-art { height: auto; }
   pointer-events: none;
 }
 
+.print-frame > img,
 .mesh-stage > canvas {
   position: absolute;
   inset: 0;
@@ -23,7 +25,7 @@ img.rv-print-art { height: auto; }
 }
 
 /* Knock dots out of the ink on the lit side, keeping the silhouette solid in shadow. */
-:is(#xbox, #ironman, #azure) :is(.mesh-stage > canvas, img.rv-print-art) {
+:is(#xbox, #ironman, #azure) :is(.mesh-stage > canvas, .print-frame > img, img.rv-print-art) {
   --screen: clamp(.2rem, .32vw, .32rem);
   mask-image:
     radial-gradient(circle, transparent 19%, black 35%),
@@ -36,10 +38,43 @@ img.rv-print-art { height: auto; }
 .mesh-controls {
   position: relative;
 }
-.rave #dash-hint {
+.rv-print-art[inert] :is(.door-angle, .bill-add, .bill-total, .film-caption) {
+  visibility: hidden;
+}
+.door-angle {
+  display: flex;
   margin-top: .6em;
-  text-align: center;
-  text-wrap: balance;
+  gap: .8em;
+  align-items: center;
+  justify-content: center;
+}
+.door-angle input {
+  min-width: 0;
+  width: 40%;
+  height: 2.75rem;
+  margin: 0;
+  cursor: pointer;
+  color: var(--print);
+  appearance: none;
+  background: linear-gradient(currentColor 0 0) center / 100% .125rem no-repeat;
+}
+.door-angle input::-webkit-slider-thumb {
+  appearance: none;
+  width: .75rem;
+  height: 1.25rem;
+  border: .125rem solid var(--paper);
+  background: var(--print);
+}
+.door-angle input::-moz-range-thumb {
+  width: .75rem;
+  height: 1.25rem;
+  border: .125rem solid var(--paper);
+  border-radius: 0;
+  background: var(--print);
+}
+@media (forced-colors: active) {
+  .door-angle input { appearance: auto; }
+  .door-angle input::-webkit-slider-thumb { appearance: auto; }
 }
 .mesh-controls button[value] {
   position: absolute;
@@ -113,16 +148,13 @@ img.rv-print-art { height: auto; }
   mask-image: linear-gradient(transparent, black 25% 75%, transparent);
 }
 .tile-run, .mesh-action {
+  display: block;
+  width: 100%;
   position: relative;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--print);
-}
-.mesh-controls .mesh-action,
-.billing-circuit .mesh-action {
-  display: block;
-  width: 100%;
 }
 .billing-circuit .mesh-action {
   container-type: inline-size;
@@ -131,7 +163,7 @@ img.rv-print-art { height: auto; }
   position: absolute;
   top: 28%;
   right: 1%;
-  padding: .15em .4em;
+  padding: .35em .55em;
   border: .1em solid;
   transform: skewX(-7deg);
 }

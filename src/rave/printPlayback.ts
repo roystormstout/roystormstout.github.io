@@ -3,6 +3,7 @@ import { preferLowerFrameRate } from '../motion'
 import type { mountPrint } from './printRenderer'
 
 type Print = ReturnType<typeof mountPrint>
+export type PrintStatus = 'idle' | 'loading' | 'ready' | 'unavailable'
 
 const durations: Partial<Record<Project['id'], number>> = {
   xbox: 420, azure: 950, killstreak: 980, mahjong: 480, happyEnding: 420,
@@ -14,9 +15,12 @@ const idlePeriods: Record<Project['id'], number> = {
 }
 
 export function createPrintPlayback(
-  host: HTMLElement, id: Project['id'], inverted: boolean, initial: number, onUnavailable: () => void,
+  host: HTMLElement, id: Project['id'], inverted: boolean, initial: number,
+  onStatus: (status: PrintStatus) => void,
 ) {
   let model: Print | undefined
+  let renderer: typeof import('./printRenderer') | undefined
+  let loading = false
   let cart: readonly number[] | undefined
   let visible = false
   let playing = false
@@ -199,14 +203,45 @@ export function createPrintPlayback(
     model?.endScan()
   }
 
-  // Keep recently visible prints around for short scroll reversals, not the whole page.
+  // Fetch the renderer on approach, but allocate a model only inside the viewport.
+  async function prepare() {
+    if (loading || model || disposed) return
+    try {
+      if (!renderer) {
+        loading = true
+        onStatus('loading')
+        renderer = await import('./printRenderer')
+        if (disposed) return
+        onStatus('ready')
+      }
+      if (!visible) return
+      model = renderer.mountPrint(host, id, inverted)
+      if (cart) model.setCart(cart)
+      current = target
+      transition = undefined
+      decorativePose = false
+      dirty = false
+      if (!playing || entered) {
+        if (id === 'ironman') model.roll(angle)
+        else model.draw(current)
+      }
+      syncPlayback()
+    } catch (error) {
+      if (disposed) return
+      console.warn(`Using the still illustration for ${id}: 3D artwork unavailable.`, error)
+      onStatus('unavailable')
+    } finally {
+      loading = false
+    }
+  }
+
   const proximity = new IntersectionObserver(entries => {
-    if (entries[entries.length - 1].isIntersecting) return
+    if (entries[entries.length - 1].isIntersecting) return prepare()
     stop()
     model?.dispose()
     model = undefined
   }, { rootMargin: '350px' })
-  const viewport = new IntersectionObserver(async entries => {
+  const viewport = new IntersectionObserver(entries => {
     const entry = entries[entries.length - 1]
     visible = entry.isIntersecting
     ratio = visible ? entry.intersectionRatio : 0
@@ -215,30 +250,10 @@ export function createPrintPlayback(
       stop()
       return
     }
-    if (!model) {
-      try {
-        const renderer = await import('./printRenderer')
-        if (!visible || disposed || model) return
-        model = renderer.mountPrint(host, id, inverted)
-        if (cart) model.setCart(cart)
-        current = target
-        transition = undefined
-        decorativePose = false
-        dirty = false
-        if (!playing || entered) {
-          if (id === 'ironman') model.roll(angle)
-          else model.draw(current)
-        }
-        syncPlayback()
-      } catch (error) {
-        if (disposed) return
-        console.warn(`Using the still illustration for ${id}: 3D artwork unavailable.`, error)
-        onUnavailable()
-        return
-      }
-    } else syncPlayback()
+    if (!model) return prepare()
+    syncPlayback()
   }, { threshold: assembles ? [0, entryStart, 1] : [0, entryStart] })
-  proximity.observe(host)
+  proximity.observe(host.closest('article') ?? host)
   viewport.observe(host)
 
   return {

@@ -70,7 +70,14 @@
 }
 
 .deck-table:last-child { transform: scaleX(-1); }
-.deck-vinyl { rotate: var(--spin); }
+.deck-vinyl .deck-grooves { transform: rotate(var(--spin)); }
+
+/* Freeze the live phase when scrolling takes over again. */
+.deck-grooves { animation: vinyl-turn 18s linear infinite paused; }
+.cable-deck:has(.deck-input[data-connected]) :is(.deck-grooves, .deck-meters span) {
+  animation-play-state: running;
+}
+@keyframes vinyl-turn { to { rotate: 1turn; } }
 
 .rave[data-playing="false"] .deck-meters { --level: 1; }
 
@@ -128,33 +135,34 @@
 .deck-meters {
   flex: 1;
   height: clamp(3.75rem, 9vw, 8rem);
-  mask-image: repeating-linear-gradient(to right, black 0 12%, transparent 12% 17.6%);
-  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  mask-image: repeating-linear-gradient(to right, black 0 12%, transparent 12% 17.6%),
+    repeating-linear-gradient(to top, black 0 5%, transparent 5% 8%);
+  mask-composite: intersect;
 }
 
-.deck-meters::before,
-.deck-meters::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(to top, currentColor 0 5%, transparent 5% 8%);
-}
-.deck-meters::before { opacity: .2; }
-.deck-meters::after {
+.deck-meters span {
+  width: 12%;
+  background: currentColor;
+  opacity: calc(.35 + .65 * var(--level) * var(--level) * var(--level) * var(--level));
   transform-origin: bottom;
   scale: 1 var(--level);
-  clip-path: polygon(0 56%, 15% 56%, 15% 23%, 33% 23%, 33% 37%, 50% 37%, 50% 6%, 68% 6%, 68% 30%, 86% 30%, 86% 46%, 100% 46%, 100% 100%, 0 100%);
+  animation: deck-beat 2.4s ease-in-out var(--delay, 0s) infinite paused;
 }
 .deck-meters:last-child { transform: scaleX(-1); }
-.deck-mixer:has([data-connected]) .deck-meters::after {
-  animation: level-check .76s ease-out;
-}
-.deck-mixer:has([data-connected]) .deck-meters:last-child::after { animation-delay: .08s; }
-@keyframes level-check {
-  18% { scale: 1 .38; }
-  36% { scale: 1 1.06; }
-  57% { scale: 1 .7; }
-  82% { scale: 1 .94; }
+.deck-meters span:nth-child(2n) { --delay: .35s; }
+.deck-meters span:nth-child(3n) { --delay: .7s; }
+.deck-meters span:nth-child(4) { --delay: 1.15s; }
+.deck-meters:last-child span { animation-duration: 2.8s; }
+@keyframes deck-beat {
+  0%, 100% { transform: scaleY(1); }
+  22% { transform: scaleY(.78); }
+  38% { transform: scaleY(1.08); }
+  65% { transform: scaleY(.88); }
+  80% { transform: scaleY(1.03); }
 }
 
 @media (forced-colors: active) {
