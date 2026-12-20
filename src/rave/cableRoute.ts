@@ -103,7 +103,8 @@ function buildRoute(layer: HTMLElement, lineup: HTMLElement, deck: HTMLElement, 
   const input = deck.querySelector<HTMLElement>('.deck-input')!
   const deckBox = deck.getBoundingClientRect()
   const socketY = deckBox.top - band.top + deckBox.height / 2
-  const end = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+  const scrollRange = document.documentElement.scrollHeight - window.innerHeight
+  const end = Math.max(1, scrollRange)
   const stops = measureStops(lineup, end)
   const leadX = hero.left + hero.width / 2 + leadOffset(hero.width, hero.height)
   const stripeBox = stripe.getBoundingClientRect()
@@ -207,7 +208,8 @@ function buildRoute(layer: HTMLElement, lineup: HTMLElement, deck: HTMLElement, 
   let current = -1
   let previous = -1
   let level = -1
-  return (scroll: number) => {
+  return (scrollY: number) => {
+    const scroll = scrollRange <= 0 ? end : clamp(scrollY, 0, end)
     let index = 0
     while (index + 1 < sections.length && scroll >= sections[index + 1].start) index++
     const section = sections[index]
@@ -224,7 +226,7 @@ function buildRoute(layer: HTMLElement, lineup: HTMLElement, deck: HTMLElement, 
       current = index
       previous = -1
     }
-    const t = clamp((scroll - section.start) / Math.max(1, section.finish - section.start))
+    const t = scroll >= section.finish ? 1 : clamp((scroll - section.start) / (section.finish - section.start))
     if (t === previous) return
     previous = t
     const progress = t * (.72 + .28 * t * (3 - 2 * t))

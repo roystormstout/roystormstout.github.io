@@ -115,8 +115,10 @@ function Project({ project, number, visibleIndex }: { project: (typeof projects)
 const categories = ['All', ...new Set(projects.map(project => project.category))]
 
 function currentFilter() {
-  const value = new URLSearchParams(window.location.search).get('filter')
-  return categories.find(category => category.toLowerCase() === value) ?? 'All'
+  const value = new URLSearchParams(window.location.search).get('filter')?.toLowerCase()
+  const category = categories.find(item => item.toLowerCase() === value) ?? 'All'
+  const project = projects.find(item => item.id === window.location.hash.slice(1))
+  return project && category !== project.category ? 'All' : category
 }
 
 function Lineup() {
@@ -124,9 +126,28 @@ function Lineup() {
   const visible = projects.filter(project => filter === 'All' || project.category === filter)
 
   useEffect(() => {
-    const restore = () => setFilter(currentFilter())
+    let frame = 0
+    function restore(event?: PopStateEvent) {
+      const category = currentFilter()
+      const url = new URL(window.location.href)
+      if (category === 'All' && url.searchParams.has('filter')) {
+        url.searchParams.delete('filter')
+        window.history.replaceState(window.history.state, '', url)
+      }
+      setFilter(category)
+      cancelAnimationFrame(frame)
+      // A cold load can resolve the fragment before React mounts its target.
+      const target = document.getElementById(url.hash.slice(1))
+      if (target && (!event || target.hidden)) {
+        frame = requestAnimationFrame(() => target.scrollIntoView())
+      }
+    }
+    restore()
     window.addEventListener('popstate', restore)
-    return () => window.removeEventListener('popstate', restore)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('popstate', restore)
+    }
   }, [])
 
   function selectFilter(category: string) {

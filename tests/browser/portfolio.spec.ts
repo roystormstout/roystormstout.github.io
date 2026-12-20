@@ -66,6 +66,23 @@ test('the lead rewinds, reroutes through filtered projects and plugs into the de
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 360)
 })
 
+test('a lineup that fits onscreen connects without scrolling and rewinds after resize', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1024, height: 2400 })
+  await page.goto('/?filter=play')
+  const input = page.locator('.deck-input')
+  const connected = page.locator('.cable-jacks > [data-connected]')
+  await expect(connected).toHaveCount(2)
+  await expect(input).toHaveAttribute('data-connected', '')
+  const tip = await page.locator('.cable-plug').boundingBox()
+  const jack = await input.boundingBox()
+  if (!tip || !jack) throw new Error('Missing cable or deck input')
+  expect(Math.abs(tip.y + tip.height - jack.y - jack.height / 2)).toBeLessThan(2)
+  await page.setViewportSize({ width: 1024, height: 720 })
+  await expect(connected).toHaveCount(0)
+  await expect(input).not.toHaveAttribute('data-connected', '')
+})
+
 test('filtering retains open roles, billing units and the train position', async ({ page }) => {
   await page.goto('/')
   const bill = await show(page, 'azure')
@@ -84,6 +101,16 @@ test('filtering retains open roles, billing units and the train position', async
   await expect(paper.locator('.film-caption')).toContainText('hills')
   await page.getByRole('button', { name: 'All', exact: true }).click()
   await expect(bill.getByRole('status')).toContainText('$1.00')
+})
+
+test('direct links land on the requested project even with a conflicting filter', async ({ page }) => {
+  await page.goto('/?filter=work#paper')
+  await expect(page.locator('#paper')).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL('/#paper')
+  await page.goto('/?filter=research#mahjong')
+  await expect(page.locator('#mahjong')).toBeInViewport()
+  await expect(page.getByRole('article')).toHaveCount(3)
 })
 
 test('both lineup links reveal the filters and navigation restores the category', async ({ page }) => {
