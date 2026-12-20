@@ -32,12 +32,24 @@ test('the header controls hero and project motion together', async ({ page }) =>
   await expect(paper.locator('.film-caption')).toContainText('hills')
 })
 
+async function expectPlugSeated(page: Page) {
+  const input = page.locator('.deck-input')
+  await input.evaluate(el => el.ownerDocument.fonts.ready)
+  await expect.poll(() => input.evaluate(el => {
+    const tip = el.ownerDocument.querySelector('.cable-plug')!.getBoundingClientRect()
+    const jack = el.getBoundingClientRect()
+    return Math.max(
+      Math.abs(tip.x + tip.width / 2 - jack.x - jack.width / 2),
+      Math.abs(tip.bottom - jack.y - jack.height / 2),
+    )
+  })).toBeLessThan(2)
+}
+
 test('the lead rewinds, reroutes through filtered projects and plugs into the deck', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   const ports = page.locator('.cable-jacks > g')
   const connected = page.locator('.cable-jacks > [data-connected]')
-  const plug = page.locator('.cable-plug')
   const input = page.locator('.deck-input')
   const grooves = page.locator('.deck-grooves').first()
   const meter = page.locator('.deck-meters span').first()
@@ -50,11 +62,7 @@ test('the lead rewinds, reroutes through filtered projects and plugs into the de
   await expect(input).toHaveAttribute('data-connected', '')
   await expect(grooves).toHaveCSS('animation-play-state', 'running')
   await expect(meter).toHaveCSS('animation-play-state', 'running')
-  const tip = await plug.boundingBox()
-  const jack = await input.boundingBox()
-  if (!tip || !jack) throw new Error('Missing cable or deck input')
-  expect(Math.abs(tip.x + tip.width / 2 - jack.x - jack.width / 2)).toBeLessThan(2)
-  expect(Math.abs(tip.y + tip.height - jack.y - jack.height / 2)).toBeLessThan(2)
+  await expectPlugSeated(page)
   await page.getByRole('link', { name: 'Back to top' }).click()
   await expect(connected).toHaveCount(0)
   await expect(input).not.toHaveAttribute('data-connected', '')
@@ -74,10 +82,7 @@ test('a lineup that fits onscreen connects without scrolling and rewinds after r
   const connected = page.locator('.cable-jacks > [data-connected]')
   await expect(connected).toHaveCount(2)
   await expect(input).toHaveAttribute('data-connected', '')
-  const tip = await page.locator('.cable-plug').boundingBox()
-  const jack = await input.boundingBox()
-  if (!tip || !jack) throw new Error('Missing cable or deck input')
-  expect(Math.abs(tip.y + tip.height - jack.y - jack.height / 2)).toBeLessThan(2)
+  await expectPlugSeated(page)
   await page.setViewportSize({ width: 1024, height: 720 })
   await expect(connected).toHaveCount(0)
   await expect(input).not.toHaveAttribute('data-connected', '')
